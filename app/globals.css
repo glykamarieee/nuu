@@ -167,7 +167,7 @@
   @media (max-width: 760px) { .visit { grid-template-columns: 1fr; } .map { min-height: 380px; } }
 
   .foot { background: var(--color-bark); color: var(--color-husk); padding: clamp(60px, 9vw, 120px) var(--pad) 34px; }
-  .foot .big { font: 400 clamp(6rem, 25vw, 23rem)/.8 var(--font-display); color: var(--color-clay); letter-spacing: -.02em; margin-top: 60px; user-select: none; }
+  .foot .big { font: 400 clamp(6rem, 25vw, 23rem)/.8 var(--font-display); color: #b0662f; letter-spacing: -.02em; margin-top: 60px; user-select: none; }
   .foot ul a { display: inline-block; padding: 7px 0; } .foot ul a:hover { text-decoration: underline; }
 
   /* inner pages */

@@ -13,3 +13,6 @@ mockup
 references
 AGENTS.md
 CLAUDE.md
+
+.vercel
+.env*
