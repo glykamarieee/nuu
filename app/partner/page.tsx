@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Column } from "@/components/Bamboo";
+import view from "@/assets/view-partner.jpg";
+import { HeadPhoto } from "@/components/HeadPhoto";
 import { Rise } from "@/components/Rise";
 import { SimpleForm } from "@/components/SimpleForm";
 export const metadata: Metadata = { title: "Partner with us", description: "For suppliers, event hosts, creators and brands who want to work with NÚU Cafe in Mactan, Cebu.", alternates: { canonical: "/partner" } };
 export default function Page() {
-  return <><div className="page-head on-dark" data-tone="dark"><Column className="ph" /><h1><Rise>Partner with us</Rise></h1></div><div className="page grid gap-x-20 gap-y-12 md:grid-cols-2" data-tone="light"><div><p className="max-w-[38ch] text-[1.35rem]">Do you grow, bake, host, film or make something that belongs under the bamboo? Tell us what you have in mind.</p>
+  return <><div className="page-head photo on-dark" data-tone="dark"><HeadPhoto src={view} /><h1><Rise>Partner with us</Rise></h1></div><div className="page grid gap-x-20 gap-y-12 md:grid-cols-2" data-tone="light"><div><p className="max-w-[38ch] text-[1.35rem]">Do you grow, bake, host, film or make something that belongs under the bamboo? Tell us what you have in mind.</p>
     <p className="mt-5 max-w-[42ch]">A few lines is enough: who you are, what you&apos;d like to do, and when.</p></div>
     <SimpleForm button="Send proposal" fields={[
       { name: "name", label: "Name", auto: "name", error: "Enter your name." },

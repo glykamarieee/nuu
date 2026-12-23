@@ -1,7 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { BayRibs, Ribs } from "@/components/Bamboo";
-import { Grove } from "@/components/Grove";
+import { Walk } from "@/components/Walk";
 import { Rise } from "@/components/Rise";
 import { Wordmark } from "@/components/Wordmark";
 import { OpenStatus } from "@/components/Chrome";
@@ -43,7 +43,7 @@ export default function Home() {
     <section className="walk on-dark" data-tone="dark"><div className="stage">
       <Image className="poster max-[760px]:hidden" src={poster} alt="" sizes="100vw" quality={60} preload fetchPriority="high" />
       <Image className="poster min-[761px]:hidden" src={posterTall} alt="" sizes="(max-width: 760px) 100vw, 1px" quality={60} preload fetchPriority="high" />
-      <Grove /><div className="shade" />
+      <Walk /><div className="shade" />
       <h1 className="sign"><Wordmark /><span className="sr-only">NÚU Cafe, coffee, bakery and brunch in Mactan, Cebu</span></h1>
       <div className="sub"><p>Coffee, bakery, brunch</p><div className="btns"><Link className="btn light" href="/menu">See the menu</Link><a className="btn quiet" href={cafe.directions} target="_blank" rel="noopener">Get directions</a></div><p><OpenStatus /></p></div>
       <p className="beat">Come for<br />coffee</p><p className="beat">Stay for<br />the calm</p>

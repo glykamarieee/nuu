@@ -47,7 +47,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <ul><li><a href={cafe.phoneLink}>{cafe.phone}</a></li><li><a href={`mailto:${cafe.email}`}>{cafe.email}</a></li><li className="py-[7px]">Messenger: {cafe.messenger}</li></ul>
         </div>
         <div className="big"><Column className="l" /><Wordmark /><Column className="r" /></div>
-        {isConcept && <p className="mt-8 max-w-[70ch]">An independent design concept, not run by NÚU Cafe. The name, logo and photos belong to the cafe.</p>}
+        {isConcept && <p className="mt-8 max-w-[70ch]">An independent design concept, not run by NÚU Cafe. The name, logo and photos belong to the cafe. The 3D hall is an illustration based on photos of the cafe.</p>}
       </footer>
       <BottomBar /><Chat />
     </OrderProvider>

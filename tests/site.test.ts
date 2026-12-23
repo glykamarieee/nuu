@@ -4,6 +4,8 @@ import { allItems, menu, pairing } from "../data/menu.ts";
 import { pastryDeal, pickupTimes, status } from "../lib/hours.ts";
 import { addLine, clean, key, setQty, summary, total } from "../lib/order.ts";
 import { answer } from "../lib/chat.ts";
+import { existsSync } from "node:fs";
+import { around, loadOrder, WALK } from "../lib/walk.ts";
 const at = (s: string) => new Date(s + "+08:00");
 
 test("menu is complete with unique ids", () => {
@@ -50,4 +52,14 @@ test("chat answers", () => {
     ["is there gluten in the pasta", /ask the staff/], ["How do I order?", /pickup/], ["Show me the menu", /45 drinks/],
     ["pastry discount", /30%/], ["do you have wifi", /don't have an answer/], ["salamat", /welcome/]];
   for (const [q, re] of cases) assert.match(answer(q, now).text, re, q);
+});
+
+test("walk loads every frame once and copes with missing ones", () => {
+  for (const { dir, count } of Object.values(WALK)) {
+    assert.deepEqual([...loadOrder(count)].sort((a, b) => a - b), Array.from({ length: count }, (_, i) => i));
+    for (let i = 0; i < count; i++) assert.ok(existsSync(`public${dir}/${String(i).padStart(3, "0")}.webp`), `${dir} ${i}`);
+  }
+  const has = (i: number) => [0, 8, 95].includes(i);
+  assert.deepEqual(around(3.5, has, 96), [0, 8]);
+  assert.deepEqual(around(95, has, 96), [95, -1]);
 });

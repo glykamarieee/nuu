@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Column } from "@/components/Bamboo";
+import view from "@/assets/view-about.jpg";
+import { HeadPhoto } from "@/components/HeadPhoto";
 import { Rise } from "@/components/Rise";
 import interior from "@/assets/interior.jpg";
 import logo from "@/assets/logo.jpg";
@@ -9,7 +10,7 @@ import table from "@/assets/table.jpg";
 export const metadata: Metadata = { title: "About", description: "Inside NÚU Cafe in Mactan, Cebu: bamboo columns, garden seating, a pastry counter and brunch until midnight.", alternates: { canonical: "/about" } };
 export default function Page() {
   return <>
-    <div className="page-head on-dark" data-tone="dark"><Column className="ph" /><h1 className="max-w-[9ch]"><Rise>A cafe that grows upward</Rise></h1></div>
+    <div className="page-head photo on-dark" data-tone="dark"><HeadPhoto src={view} /><h1 className="max-w-[9ch]"><Rise>A cafe that grows upward</Rise></h1></div>
     <Image src={interior} alt="View from the second level over the bamboo columns, dining tables and pastry counter" sizes="100vw" quality={60} className="h-[88vh] w-full object-cover" preload />
     <section data-tone="light" className="page grid gap-x-20 gap-y-12 md:grid-cols-[1.4fr_1fr]">
       <p className="font-display uppercase text-[clamp(2rem,4vw,3.9rem)] leading-[1.02]">The columns are bundles of bamboo, narrow at the floor and wide at the ceiling. Stand between two of them and you&apos;re inside the shape in our logo.</p>

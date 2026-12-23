@@ -4,5 +4,6 @@ const config: NextConfig = {
   turbopack: { root: path.resolve(".") },
   images: { formats: ["image/avif", "image/webp"], qualities: [60, 75] },
   poweredByHeader: false,
+  headers: async () => [{ source: "/walk/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }],
 };
 export default config;
