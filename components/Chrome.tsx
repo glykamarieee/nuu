@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cafe, isConcept } from "@/data/cafe";
 import { status } from "@/lib/hours";
-import { Mark } from "./Bamboo";
 import { OrderButton } from "./Order";
+import { Wordmark } from "./Wordmark";
 
 export function Header() {
   const path = usePathname();
@@ -14,8 +14,9 @@ export function Header() {
     <a className="btn skip" href="#main">Skip to content</a>
     {isConcept && <p className="concept">Design concept. Not NÚU Cafe&apos;s official website.</p>}
     <header className="head wrap">
-      <Link href="/" className="brand" aria-label="NÚU Cafe home"><Mark />NÚU</Link>
-      <nav aria-label="Main">{link("/menu", "Menu", "m-hide")}{link("/about", "About")}{link("/visit", "Visit")}<OrderButton className="btn" /></nav>
+      <nav aria-label="Main">{link("/menu", "Menu")}{link("/about", "About")}</nav>
+      <Link href="/" className="brand" aria-label="NÚU Cafe home"><Wordmark /></Link>
+      <nav aria-label="Visit and order">{link("/visit", "Visit")}<OrderButton className="btn" /></nav>
     </header>
   </>;
 }

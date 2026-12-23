@@ -1,16 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Alegreya_Sans, Federo } from "next/font/google";
+import { Arimo } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { Analytics } from "@vercel/analytics/next";
-import { Shapes } from "@/components/Bamboo";
+import { Column, Shapes } from "@/components/Bamboo";
+import { Flow } from "@/components/Flow";
+import { Wordmark } from "@/components/Wordmark";
 import { Chat } from "@/components/Chat";
 import { BottomBar, Header } from "@/components/Chrome";
 import { OrderProvider } from "@/components/Order";
 import { cafe, isConcept } from "@/data/cafe";
 import "./globals.css";
 
-const display = Federo({ weight: "400", subsets: ["latin"], variable: "--f-display" });
-const body = Alegreya_Sans({ weight: ["400", "500", "700"], subsets: ["latin", "latin-ext"], variable: "--f-body" });
+// Drawn from the cafe's logo. See scripts/make-font.cjs.
+const display = localFont({ src: "../assets/fonts/nuu-display.otf", variable: "--f-display", adjustFontFallback: false });
+const body = Arimo({ subsets: ["latin", "latin-ext"], variable: "--f-body" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(cafe.url),
@@ -20,7 +24,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   robots: isConcept ? { index: false, follow: false } : undefined,
 };
-export const viewport: Viewport = { themeColor: "#f0e2cb", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#2d190d", viewportFit: "cover" };
 
 const schema = {
   "@context": "https://schema.org", "@type": "CafeOrCoffeeShop", name: cafe.name, url: cafe.url, telephone: "+639567854602", email: cafe.email,
@@ -30,19 +34,19 @@ const schema = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="en-PH" className={`${display.variable} ${body.variable}`}><body>
-    <Shapes />
+  return <html lang="en-PH" suppressHydrationWarning className={`${display.variable} ${body.variable}`}><body>
+    <Shapes /><Flow />
     <OrderProvider>
       <Header />
       <main id="main">{children}</main>
-      <footer className="foot on-dark">
+      <footer className="foot on-dark" data-tone="dark">
         <div className="flex flex-wrap justify-between gap-10">
-          <p className="max-w-[24ch] font-display text-[1.9rem] leading-tight">{cafe.tagline}</p>
+          <p className="max-w-[24ch] font-display uppercase text-[2.2rem] leading-none">{cafe.tagline}</p>
           <ul>{[["/menu", "Menu"], ["/about", "About"], ["/visit", "Visit and contact"]].map(([h, l]) => <li key={h}><Link href={h}>{l}</Link></li>)}</ul>
           <ul>{[["/faq", "FAQ"], ["/partner", "Partner with us"], ["/privacy", "Privacy"]].map(([h, l]) => <li key={h}><Link href={h}>{l}</Link></li>)}</ul>
           <ul><li><a href={cafe.phoneLink}>{cafe.phone}</a></li><li><a href={`mailto:${cafe.email}`}>{cafe.email}</a></li><li className="py-[7px]">Messenger: {cafe.messenger}</li></ul>
         </div>
-        <p className="big" aria-hidden="true">NÚU</p>
+        <div className="big"><Column className="l" /><Wordmark /><Column className="r" /></div>
         {isConcept && <p className="mt-8 max-w-[70ch]">An independent design concept, not run by NÚU Cafe. The name, logo and photos belong to the cafe.</p>}
       </footer>
       <BottomBar /><Chat />
