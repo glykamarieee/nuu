@@ -19,4 +19,5 @@ messages before changing it to `"official"`.
 ## Lettering and 3D hall
 
 - `assets/fonts/nuu-display.otf` and `lib/wordmark-path.ts` are drawn by `scripts/make-font.cjs`, based on the cafe's logo. To change them, install `opentype.js` and `polygon-clipping`, then run the script from the project root.
-- `lib/grove.ts` draws the bamboo hall on the home page. `assets/walk-*.jpg` are the still versions shown while it loads, or when a visitor prefers less motion.
+- The walk on the home page is a 3D model of the hall, built and rendered in Blender by `scripts/hall/hall.py`. Run `sh scripts/hall/render.sh`, then `sh scripts/hall/export.sh` to compress the frames into `public/walk`.
+- `components/Walk.tsx` plays those frames as the page scrolls. `assets/walk-*.jpg` are the stills shown while it loads, or when a visitor prefers less motion or saves data.
