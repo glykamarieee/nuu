@@ -1,8 +1,8 @@
 #!/bin/sh
-# Renders both walks into renders/v2/. Safe to stop and start again: finished frames are skipped.
+# Renders both walks into renders/v3/. Safe to stop and start again: finished frames are skipped.
 cd "$(dirname "$0")/../.." || exit 1
 B="${BLENDER:-/c/Program Files/Blender Foundation/Blender 5.3/blender.exe}"
-mkdir -p renders/v2
+mkdir -p renders/v3
 order() { node -e 'const n=+process.argv[1],s=new Set([0,n>>1,n-1]);for(const k of [8,4,2,1])for(let i=0;i<n;i+=k)s.add(i);console.log([...s].join())' "$1"; }
-"$B" -b --factory-startup -P scripts/hall/hall.py -- renders/v2/wide 1600 900 30 96 "$(order 96)" > renders/v2/wide.log 2>&1
-"$B" -b --factory-startup -P scripts/hall/hall.py -- renders/v2/tall 720 1280 30 72 "$(order 72)" > renders/v2/tall.log 2>&1
+"$B" -b --factory-startup -P scripts/hall/hall.py -- renders/v3/wide 1600 900 30 96 "$(order 96)" > renders/v3/wide.log 2>&1
+"$B" -b --factory-startup -P scripts/hall/hall.py -- renders/v3/tall 720 1280 30 72 "$(order 72)" > renders/v3/tall.log 2>&1

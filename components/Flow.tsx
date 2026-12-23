@@ -1,6 +1,7 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import poles from "@/assets/poles.webp";
 
 /** Smooth scrolling, bamboo page transitions, rising headlines and the header's colour. */
 export function Flow() {
@@ -28,10 +29,13 @@ export function Flow() {
       e.preventDefault();
       slats.current!.classList.add("shut");
       clearTimeout(timer);
-      timer = window.setTimeout(() => { router.push(u.pathname + u.search + u.hash); timer = window.setTimeout(() => slats.current?.classList.remove("shut"), 4000); }, 680);
+      timer = window.setTimeout(() => { router.push(u.pathname + u.search + u.hash); timer = window.setTimeout(() => slats.current?.classList.remove("shut"), 4000); }, 820);
     };
+    // back to the start of the walkthrough, behind closed bamboo
+    const home = () => { slats.current!.classList.add("shut"); clearTimeout(timer); timer = window.setTimeout(() => { if (lenis.current) lenis.current.scrollTo(0, { immediate: true, force: true }); else scrollTo(0, 0); timer = window.setTimeout(() => slats.current?.classList.remove("shut"), 260); }, 820); };
+    addEventListener("nuu-home", home);
     document.addEventListener("click", click, true);
-    return () => { gone = true; stop(); clearTimeout(timer); document.removeEventListener("click", click, true); };
+    return () => { gone = true; stop(); clearTimeout(timer); document.removeEventListener("click", click, true); removeEventListener("nuu-home", home); };
   }, [router]);
 
   useEffect(() => {
@@ -63,6 +67,6 @@ export function Flow() {
 
   return <>
     <script dangerouslySetInnerHTML={{ __html: "if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('js')" }} />
-    <div className="slats" ref={slats} aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ "--i": i } as React.CSSProperties} />)}</div>
+    <div className="slats" ref={slats} aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ "--i": Math.abs(i - 5.5) - 0.5, "--at": `${(i / 11) * 100}%`, "--from": i % 2 ? 1 : -1, backgroundImage: `url(${poles.src})` } as React.CSSProperties} />)}</div>
   </>;
 }

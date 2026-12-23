@@ -7,6 +7,7 @@ import { Flow } from "@/components/Flow";
 import { Wordmark } from "@/components/Wordmark";
 import { Chat } from "@/components/Chat";
 import { BottomBar, Header } from "@/components/Chrome";
+import { Guide } from "@/components/Guide";
 import { OrderProvider } from "@/components/Order";
 import { cafe, isConcept } from "@/data/cafe";
 import "./globals.css";
@@ -41,13 +42,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <footer className="foot on-dark" data-tone="dark">
         <div className="row">
           <div><Wordmark /><p className="mt-4">{cafe.tagline}</p></div>
-          <ul>{[["/menu", "Menu"], ["/about", "About"], ["/visit", "Visit and contact"]].map(([h, l]) => <li key={h}><Link href={h}>{l}</Link></li>)}</ul>
+          <ul>{[["/", "Walkthrough"], ["/menu", "Menu"], ["/about", "About"], ["/visit", "Visit and contact"]].map(([h, l]) => <li key={h}><Link href={h}>{l}</Link></li>)}</ul>
           <ul>{[["/faq", "FAQ"], ["/partner", "Partner with us"], ["/privacy", "Privacy"]].map(([h, l]) => <li key={h}><Link href={h}>{l}</Link></li>)}</ul>
           <ul><li><a href={cafe.phoneLink}>{cafe.phone}</a></li><li><a href={`mailto:${cafe.email}`}>{cafe.email}</a></li><li className="py-[5px]">Messenger: {cafe.messenger}</li></ul>
         </div>
         {isConcept && <p className="tiny">An independent design concept, not run by NÚU Cafe. The name, logo and photos belong to the cafe. The 3D hall is an illustration based on photos of the cafe.</p>}
       </footer>
-      <BottomBar /><Chat />
+      <Guide /><BottomBar /><Chat />
     </OrderProvider>
     {!isConcept && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />}
     <Analytics />

@@ -33,7 +33,7 @@ export function Picks() {
     addEventListener("scroll", go, { passive: true });
     return () => { removeEventListener("scroll", go); cancelAnimationFrame(raf); };
   }, []);
-  return <section className="picks wrap" data-tone="light">
+  return <section className="picks wrap" id="picks" data-tone="light">
     <div className="prints" aria-hidden="true">{rows.map(({ item, src }, i) => <Image key={item.id} src={src} alt="" sizes="(max-width: 760px) 60vw, 420px" className={`${src.height > src.width ? "up" : ""} ${i === on ? "on" : i < on ? "past" : ""}`} style={{ aspectRatio: `${src.width}/${src.height}` }} />)}</div>
     <div><h2>From the kitchen and the bar</h2>
       <ul ref={list}>{rows.map(({ item }, i) => <li key={item.id}><Link href={`/menu#${item.id}`} className={i === on ? "on" : ""} onPointerEnter={(e) => e.pointerType === "mouse" && setOn(i)} onFocus={() => setOn(i)}><span>{item.name}</span><span>{peso(item.variants[0].price)}</span></Link></li>)}</ul>

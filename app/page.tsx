@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Blinds } from "@/components/Blinds";
+import { DayNight } from "@/components/DayNight";
 import { OpenStatus } from "@/components/Chrome";
 import { Picks } from "@/components/Picks";
 import { Tray } from "@/components/Tray";
-import { Visit } from "@/components/Visit";
+import { RouteMap } from "@/components/RouteMap";
 import { Walk } from "@/components/Walk";
 import { Wordmark } from "@/components/Wordmark";
 import { cafe } from "@/data/cafe";
@@ -13,7 +13,7 @@ import poster from "@/assets/walk-wide.jpg";
 
 export default function Home() {
   return <>
-    <section className="walk" data-tone="dark"><div className="stage">
+    <section className="walk" id="walk" data-tone="dark"><div className="stage">
       <div className="view">
         <Image className="poster max-[760px]:hidden" src={poster} alt="" sizes="100vw" quality={60} preload fetchPriority="high" />
         <Image className="poster min-[761px]:hidden" src={posterTall} alt="" sizes="(max-width: 760px) 100vw, 1px" quality={60} preload fetchPriority="high" />
@@ -28,12 +28,13 @@ export default function Home() {
         <p>Coffee, bakery and brunch in Mactan</p>
         <div className="btns"><Link className="btn light" href="/menu">See the menu</Link><a className="btn quiet" href={cafe.directions} target="_blank" rel="noopener">Get directions</a></div>
         <p className="small"><OpenStatus /></p>
+        <p className="hint small" aria-hidden="true">Scroll to walk in<i /></p>
       </div>
       <div className="after"><p>Rattan chairs in the middle, long benches by the garden, and a second level close to the bamboo. Sit anywhere, stay late.</p><Link className="link" href="/about">About the cafe</Link></div>
     </div></section>
-    <Blinds />
+    <DayNight />
     <Tray />
     <Picks />
-    <Visit />
+    <RouteMap grow />
   </>;
 }

@@ -247,7 +247,7 @@ def inst(c, loc, rz=0):
     o = D.objects.new(c.name, None); o.instance_type = "COLLECTION"; o.instance_collection = c; o.location = loc; o.rotation_euler = (0, 0, rz); root.objects.link(o)
 def setting(x, y, n=3):
     inst(TB, (x, y, 0), R.uniform(0, 6)); a = R.uniform(0, 6)
-    for k in range(n): t = a + k * 2 * math.pi / n + R.uniform(-.12, .12); d = R.uniform(.62, .76); inst(CH, (x + d * math.cos(t), y + d * math.sin(t), 0), t + math.pi / 2 + R.uniform(-.18, .18) + math.pi)
+    for k in range(n): t = a + k * 2 * math.pi / n + R.uniform(-.12, .12); d = R.uniform(.64, .78); inst(CH, (x + d * math.cos(t), y + d * math.sin(t), 0), t + math.pi / 2 + R.uniform(-.18, .18) * .6)   # the open front of the chair looks at the table
     for k in range(n - 1): t = a + k * 2 * math.pi / n; p = (x + .27 * math.cos(t), y + .27 * math.sin(t), .752); [put(o, p) for o in (saucer, cup, brew)]
     t = a + 3.6; p = (x + .24 * math.cos(t), y + .24 * math.sin(t), .752); put(dish, p); put(cro, (p[0], p[1] - .02, p[2] + .006), (0, 0, R.uniform(0, 6)), 1.05); put(votive, (x, y, .752)); put(flame, (x, y, .752))
 for y in (4.4, 7.2, 10.0, 12.8):

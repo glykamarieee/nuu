@@ -1,14 +1,24 @@
 import type { Metadata } from "next";
-import view from "@/assets/view-visit.jpg";
-import { HeadPhoto } from "@/components/HeadPhoto";
-import { Rise } from "@/components/Rise";
+import Image from "next/image";
+import { RightNow } from "@/components/RightNow";
+import { RouteMap } from "@/components/RouteMap";
 import { SimpleForm } from "@/components/SimpleForm";
-import { Visit } from "@/components/Visit";
+import logo from "@/assets/logo.jpg";
+import { cafe } from "@/data/cafe";
 export const metadata: Metadata = { title: "Visit and contact", description: "Map, directions, opening hours and contact details for NÚU Cafe in Kalikasan District, Soong Dos Road, Mactan, Lapu-Lapu City.", alternates: { canonical: "/visit" } };
 export default function Page() {
-  return <><div className="page-head"><h1><Rise>Visit us</Rise></h1><p>Open every day, 8AM to midnight.</p></div><div data-tone="light" className="pt-14"><Visit /></div><HeadPhoto src={view} /><section data-tone="light" className="page grid gap-x-20 gap-y-8 md:grid-cols-2" id="contact"><div><h2>Write to us</h2><p className="mt-5 max-w-[34ch]">For anything urgent, like tonight&apos;s table, calling is faster.</p></div>
-    <SimpleForm button="Send message" fields={[
-      { name: "name", label: "Name", auto: "name", error: "Enter your name." },
-      { name: "email", label: "Email", type: "email", auto: "email", error: "Enter an email address, like ana@example.com." },
-      { name: "message", label: "Message", type: "long", error: "Write a short message." }]} /></section></>;
+  return <>
+    <RightNow />
+    <RouteMap />
+    <section className="page" id="contact"><div className="postcard">
+      <div><h2>Write to us</h2><SimpleForm button="Send message" fields={[
+        { name: "message", label: "Message", type: "long", error: "Write a short message." },
+        { name: "name", label: "Name", auto: "name", error: "Enter your name." },
+        { name: "email", label: "Email", type: "email", auto: "email", error: "Enter an email address, like ana@example.com." }]} /></div>
+      <address><span className="stamp"><Image src={logo} alt="" sizes="110px" /></span>
+        <p>{cafe.name}</p><p>{cafe.street}</p><p>{cafe.area}</p>
+        <p><a href={cafe.phoneLink}>{cafe.phone}</a></p><p><a href={`mailto:${cafe.email}`}>{cafe.email}</a></p><p>Messenger: {cafe.messenger}</p>
+        <small>For tonight&apos;s table, calling is faster. Pets are welcome inside in a carrier, bag or stroller, with you watching them.</small></address>
+    </div></section>
+  </>;
 }
