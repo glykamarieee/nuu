@@ -11,14 +11,13 @@ export function Flow() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let gone = false, stop = () => {};
     (async () => {
-      const [{ default: Lenis }, { gsap }, { ScrollTrigger }] = await Promise.all([import("lenis"), import("gsap"), import("gsap/ScrollTrigger")]);
+      const { default: Lenis } = await import("lenis");
       if (gone) return;
-      gsap.registerPlugin(ScrollTrigger);
       const l = new Lenis({ lerp: 0.095, anchors: true, prevent: (n: Element) => !!n.closest("dialog, .chat") });
-      l.on("scroll", ScrollTrigger.update);
-      const tick = (t: number) => l.raf(t * 1000);
-      gsap.ticker.add(tick); gsap.ticker.lagSmoothing(0); lenis.current = l;
-      stop = () => { gsap.ticker.remove(tick); l.destroy(); lenis.current = null; };
+      let raf = 0;
+      const tick = (t: number) => { l.raf(t); raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick); lenis.current = l;
+      stop = () => { cancelAnimationFrame(raf); l.destroy(); lenis.current = null; };
     })();
     let timer = 0;
     const click = (e: MouseEvent) => {
@@ -29,7 +28,7 @@ export function Flow() {
       e.preventDefault();
       slats.current!.classList.add("shut");
       clearTimeout(timer);
-      timer = window.setTimeout(() => { router.push(u.pathname + u.search + u.hash); timer = window.setTimeout(() => slats.current?.classList.remove("shut"), 4000); }, 820);
+      timer = window.setTimeout(() => { router.push(u.pathname + u.search + u.hash); timer = window.setTimeout(() => slats.current?.classList.remove("shut"), 4000); }, 680);
     };
     document.addEventListener("click", click, true);
     return () => { gone = true; stop(); clearTimeout(timer); document.removeEventListener("click", click, true); };
@@ -51,10 +50,10 @@ export function Flow() {
       wait = 0;
       const y = scrollY, probe = 60;
       if (Math.abs(y - last) > 4) { head.classList.toggle("away", y > last && y > 260); last = y; }
-      let tone = "dark";
+      let tone = "light";
       document.querySelectorAll<HTMLElement>("[data-tone]").forEach((s) => { const r = s.getBoundingClientRect(); if (r.top <= probe && r.bottom > probe) tone = s.dataset.tone!; });
       head.classList.toggle("ink", tone === "light");
-      head.style.setProperty("--brand", String(Math.min(1, Math.max(0, (y - innerHeight * 0.5) / 200))));
+      head.style.setProperty("--brand", String(Math.min(1, Math.max(0, (y - innerHeight * 0.3) / 160))));
     };
     const on = () => { if (!wait) wait = requestAnimationFrame(read); };
     const focus = () => head.classList.remove("away");

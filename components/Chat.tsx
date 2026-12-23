@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { answer, type Reply } from "@/lib/chat";
-import { Mark } from "./Bamboo";
 
 const starters = ["Are you open now?", "Where are you?", "Show me the menu", "How do I order?", "Can I bring my pet?"];
 type Msg = Reply & { you?: boolean };
@@ -19,9 +18,9 @@ export function Chat() {
   useEffect(() => { if (end.current) end.current.scrollTop = end.current.scrollHeight; }, [log, open]);
   const ask = (q: string) => { if (q.trim()) setLog((l) => [...l, { text: q.trim(), you: true }, answer(q)]); };
 
-  if (!open) return <button ref={opener} type="button" className="chat-btn on-dark" onClick={() => setOpen(true)}><Mark />Ask us</button>;
+  if (!open) return <button ref={opener} type="button" className="chat-btn" onClick={() => setOpen(true)}>Ask us</button>;
   return <section className="chat" aria-label="Chat helper" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
-    <header className="on-dark"><h2 className="!text-[1.5rem]">Ask NÚU</h2><button type="button" className="x" onClick={() => setOpen(false)}>Close</button></header>
+    <header className="on-dark"><h2 className="!text-[1.15rem]">Ask NÚU</h2><button type="button" className="x" onClick={() => setOpen(false)}>Close</button></header>
     <div className="log" ref={end} aria-live="polite" tabIndex={0}>
       {log.map((m, i) => <div key={i} className={m.you ? "you" : "them"}>{m.text}{m.link && <><br />
         {m.link.href.startsWith("/") ? <Link className="link inline-block py-2" href={m.link.href}>{m.link.label}</Link> : <a className="link inline-block py-2" href={m.link.href}>{m.link.label}</a>}</>}</div>)}

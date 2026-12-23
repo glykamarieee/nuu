@@ -10,8 +10,9 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 OUT, W, H_PX, SPP, FRAMES = os.path.abspath(argv[0]), int(argv[1]), int(argv[2]), int(argv[3]), int(argv[4])
 picks = [int(i) for i in argv[5].split(",")] if len(argv) == 6 else range(*(int(a) for a in argv[5:7])) if len(argv) > 6 else range(FRAMES)
 R = random.Random(7)
-H, X, STEP, ROWS = 7.0, 5.0, 8.2, 5
-WALL, Y0, Y1 = 10.2, -9.0, ROWS * STEP - 2.2
+H, X = 8.0, 5.1
+ROWS_Y = (-1.0, 6.4, 13.8)                                     # three pairs of columns, and one more at the far end
+WALL, Y0, Y1 = 10.4, -12.0, 24.5
 D = bpy.data
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S = bpy.context.scene
@@ -51,7 +52,7 @@ def bamboo():
     m = Mat("bamboo"); a = m.add("Attribute", {"attribute_name": "pole"}); sep = m.add("SeparateColor", Color=a.outputs["Color"]).outputs
     rnd, along, seed = sep[0], sep[1], sep[2]                       # colour pick, metres along the pole / 4, joint offset
     metres = m.math("MULTIPLY", along, 4.0)
-    base = m.ramp(rnd, [(0, (.30, .155, .055)), (.18, (.48, .275, .105)), (.5, (.63, .40, .175)), (.8, (.73, .50, .245)), (1, (.80, .61, .34))])
+    base = m.ramp(rnd, [(0, (.31, .18, .08)), (.18, (.47, .295, .14)), (.5, (.61, .42, .215)), (.8, (.71, .52, .29)), (1, (.78, .62, .39))])
     co = m.add("TexCoord").outputs["Object"]
     v = m.add("CombineXYZ", X=m.math("MULTIPLY", rnd, 91.0), Y=m.math("MULTIPLY", metres, 1.7), Z=m.math("MULTIPLY", seed, 57.0)).outputs[0]
     blotch = m.add("TexNoise", Vector=v, Scale=1.6, Detail=5.0, Roughness=.62).outputs[0]
@@ -75,11 +76,11 @@ def wood(name, dark, light, scale=1.0, rough=.36):
 
 def stone():
     m = Mat("floor"); co = m.add("TexCoord").outputs["Object"]
-    b = m.add("TexBrick", {"offset": 0.0, "squash": 1.0}, Vector=co, Color1=(.40, .315, .225, 1), Color2=(.46, .365, .265, 1), Mortar=(.17, .125, .085, 1), Scale=1.0, Mortar_Size=.004, Brick_Width=1.2, Row_Height=1.2)
+    b = m.add("TexBrick", {"offset": 0.0, "squash": 1.0}, Vector=co, Color1=(.50, .425, .335, 1), Color2=(.53, .455, .36, 1), Mortar=(.33, .27, .2, 1), Scale=1.0, Mortar_Size=.003, Brick_Width=2.4, Row_Height=2.4)
     n = m.add("TexNoise", Vector=co, Scale=2.6, Detail=9.0, Roughness=.66).outputs[0]; s = m.add("TexNoise", Vector=co, Scale=70.0, Detail=3.0).outputs[0]
     col = m.mul(m.mul(b.outputs[0], m.ramp(n, [(.3, (.76, .74, .71)), (.7, (1, 1, 1))])), m.ramp(s, [(.35, (.86, .85, .83)), (.6, (1, 1, 1))]))
     h = m.math("ADD", m.math("MULTIPLY", b.outputs[1], -1.0), m.math("MULTIPLY", n, .06))
-    m.bsdf(Base_Color=col, Roughness=m.ramp(n, [(.3, (.2,) * 3), (.72, (.38,) * 3)]), Normal=m.bump(h, .35, .004)); return m.m
+    m.bsdf(Base_Color=col, Roughness=m.ramp(n, [(.3, (.3,) * 3), (.72, (.5,) * 3)]), Normal=m.bump(h, .2, .003)); return m.m
 
 def image(name, arr):
     h, w = arr.shape[:2]; im = D.images.new(name, w, h, alpha=True, float_buffer=False); im.colorspace_settings.name = "Non-Color"
@@ -115,7 +116,7 @@ M = dict(bamboo=bamboo(), oak=wood("oak", (.17, .07, .024), (.36, .17, .065)), w
     floor=stone(), woven=woven(), cane=cane(), leaf=leaf(), glass=glass(), pastry=pastry(), linen=plain("linen", (.66, .55, .41), .92, Sheen_Weight=.3), plaster=plain("plaster", (.66, .56, .43), .75),
     white=plain("white", (.8, .77, .7), .35), ceramic=plain("ceramic", (.84, .8, .72), .18), coffee=plain("coffee", (.12, .045, .014), .2), dark=plain("bronze", (.05, .033, .022), .35, Metallic=.6),
     seam=plain("seam", (.13, .06, .02), .6), pot=plain("pot", (.32, .13, .055), .7), soil=plain("soil", (.03, .018, .01), 1), grass=plain("grass", (.045, .09, .02), 1), core=plain("core", (.05, .022, .007), 1),
-    lamp=glow("lamp", (1, .72, .4), 60), strip=glow("strip", (1, .56, .2), 11), candle=glow("candle", (1, .6, .24), 16), case=glow("case", (1, .84, .6), 9))
+    lamp=glow("lamp", (1, .72, .4), 60), strip=glow("strip", (1, .74, .46), 13), pebble=plain("pebble", (.42, .30, .20), .85), candle=glow("candle", (1, .6, .24), 16), case2=glow("case2", (.9, .95, 1), 2.4), case=glow("case", (1, .88, .7), 9))
 
 # ---------------------------------------------------------------- geometry
 def mesh(name, v, f, mat, smooth=True, uv=None):
@@ -147,12 +148,12 @@ def join(parts):
     for a, b in parts: o = len(v); v += a; f += [tuple(i + o for i in q) for q in b]
     return v, f
 
-prof = lambda z: .74 + 3.3 * (z / H) ** 2.25
+prof = lambda z: .78 + 3.35 * (z / H) ** 1.95
 def column(seed):
     """Bamboo laid in overlapping tiers, like shingles: more poles in each tier as the column widens."""
-    q = random.Random(seed); V, F, C = [], [], []; NS, NR = 9, 8
-    for z0, z1 in ((.0, 1.72), (1.62, 3.5), (3.4, 5.15), (5.05, 7.05)):
-        rad = .033; count = int(2 * math.pi * prof(z1) / (rad * 1.86)); lift = .011
+    q = random.Random(seed); V, F, C = [], [], []; NS, NR = 9, 12
+    for z0, z1 in ((.0, 2.5), (2.46, 5.0), (4.96, H + .05)):
+        rad = .036; count = int(2 * math.pi * prof(z1) / (rad * 1.9)); lift = .0
         for i in range(count):
             a = 2 * math.pi * (i + q.uniform(-.13, .13)) / count; r0 = rad * q.uniform(.78, 1.18); rnd = min(1, max(0, q.gauss(.55, .23))); seed_ = q.random(); off = q.uniform(-.011, .009); lo = z0 + q.uniform(-.02, .012) * (z0 > 0); hi = z1 + q.uniform(-.012, .02); lean = q.uniform(-.012, .012); wob = q.uniform(0, 6.3)
             base = len(V); length = 0; last = None
@@ -167,7 +168,7 @@ def column(seed):
     me = mesh("column", V, F, "bamboo"); at = me.color_attributes.new("pole", "FLOAT_COLOR", "POINT"); at.data.foreach_set("color", np.asarray(C, np.float32).ravel()); return me
 cols = [column(1), column(2)]
 core = lathe("core", [(prof(H * i / 20) - .035, H * i / 20) for i in range(21)], "core", 64)
-ring = lathe("plinth", [(.80, 0), (1.02, 0), (1.03, .02), (1.03, .14), (1.0, .17), (.78, .17)], "plaster", 72)
+ring = lathe("plinth", [(.80, 0), (1.15, 0), (1.17, .02), (1.16, .08), (1.12, .11), (.78, .12)], "pebble", 72)
 
 def light(kind, loc, energy, color=(1, .7, .4), aim=None, **k):
     l = D.lights.new(kind.lower(), kind); l.energy = energy; l.color = color
@@ -177,12 +178,11 @@ def light(kind, loc, energy, color=(1, .7, .4), aim=None, **k):
     root.objects.link(o); return o
 
 spot_can = lathe("can", [(0, .0), (.05, .0), (.055, .012), (.055, .13), (.03, .15), (0, .15)], "white", 24); lens = lathe("lens", [(0, -.002), (.04, -.002)], "lamp", 20); up_can = lathe("uplight", [(0, .075), (.045, .075), (.055, .06), (.055, 0)], "dark", 20)
-for r in range(-1, ROWS):
-    for s in (-1, 1):
-        x, y = s * X, r * STEP + 4; a = R.uniform(0, 6.28); put(cols[(r + (s > 0)) % 2], (x, y, 0), (0, 0, a)); put(core, (x, y, 0)); put(ring, (x, y, 0))
-        for k in range(5):
-            t = a + k * 2 * math.pi / 5; c, q = math.cos(t), math.sin(t); put(up_can, (x + 1.16 * c, y + 1.16 * q, 0))
-            light("SPOT", (x + 1.16 * c, y + 1.16 * q, .1), 50, (1, .64, .34), (x + 1.55 * c, y + 1.55 * q, 5), spot_size=1.45, spot_blend=.9, shadow_soft_size=.05)
+for i, (x, y) in enumerate([(s * X, y) for y in ROWS_Y for s in (-1, 1)] + [(0, 20.6)]):
+    a = R.uniform(0, 6.28); put(cols[i % 2], (x, y, 0), (0, 0, a)); put(core, (x, y, 0)); put(ring, (x, y, 0))
+    for k in range(5):
+        t = a + k * 2 * math.pi / 5; c, q = math.cos(t), math.sin(t); put(up_can, (x + 1.08 * c, y + 1.08 * q, .15))
+        light("SPOT", (x + 1.08 * c, y + 1.08 * q, .25), 95, (1, .72, .45), (x + 1.42 * c, y + 1.42 * q, 5), spot_size=1.5, spot_blend=.95, shadow_soft_size=.05)
 
 # shell
 def plane(name, x0, x1, y0, y1, z, mat): return put(mesh(name, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], mat, False))
@@ -195,31 +195,33 @@ beam = box("beam", .28, .34, 1, "oak")
 for s in (-1, 1):
     put(box("lintel", .3, Y1 - Y0, .42, "oak"), (s * WALL, (Y0 + Y1) / 2, 3.9)); put(box("sill", .34, Y1 - Y0, .3, "plaster"), (s * WALL, (Y0 + Y1) / 2, 0)); put(mesh("pane", [(s * WALL, Y0, .3), (s * WALL, Y1, .3), (s * WALL, Y1, H), (s * WALL, Y0, H)], [(0, 1, 2, 3)], "glass", False))
     y = Y0
-    while y <= Y1 + .1: put(box("post", .16, .13, H, "oak"), (s * WALL, y, 0)); y += STEP / 4
-for x in (-WALL, -6.8, -3.4, -1.7, 1.7, 3.4, 6.8, WALL): put(box("post", .13, .16, H, "oak"), (x, Y1, 0))
+    while y <= Y1 + .1: put(box("post", .16, .13, H, "oak"), (s * WALL, y, 0)); y += 2.05
+for x in (-WALL, -7.8, -5.2, -2.6, 0, 2.6, 5.2, 7.8, WALL): put(box("post", .13, .16, H, "oak"), (x, Y1, 0))
 put(box("lintel", 2 * WALL, .3, .36, "oak"), (0, Y1, 3.3))
-for a, b in ((-WALL, -1.7), (1.7, WALL)): put(mesh("pane", [(a, Y1, .05), (b, Y1, .05), (b, Y1, 3.3), (a, Y1, 3.3)], [(0, 1, 2, 3)], "glass", False))
+for a, b in ((-WALL, WALL),): put(mesh("pane", [(a, Y1, .05), (b, Y1, .05), (b, Y1, 3.3), (a, Y1, 3.3)], [(0, 1, 2, 3)], "glass", False))
 put(mesh("pane", [(-WALL, Y1, 3.6), (WALL, Y1, 3.6), (WALL, Y1, H), (-WALL, Y1, H)], [(0, 1, 2, 3)], "glass", False))
 # rolled bamboo blinds
-slat = box("slat", .008, STEP / 4 - .2, .02, "oak", 0)
+slat = box("slat", .008, 1.85, .02, "oak", 0)
 for s in (-1, 1):
-    y = Y0 + STEP / 8
+    y = Y0 + 1.025
     while y < Y1:
-        drop = R.choice((.7, 1.1, 1.5, 2.1))
-        for k in range(int(drop / .034)): put(slat, (s * (WALL - .17), y, 6.95 - k * .034), (0, R.uniform(-.3, .3), 0))
-        y += STEP / 4
+        drop = R.choice((1.4, 2.2, 3.0, 3.6))
+        for k in range(int(drop / .034)): put(slat, (s * (WALL - .17), y, H - .05 - k * .034), (0, R.uniform(-.3, .3), 0))
+        y += 2.05
 
 # ceiling fans, air vents and spotlights
 fan_v = []; blade = [(.12, -.05, 0), (.3, -.1, .012), (.78, -.075, .02), (.84, -.02, .018), (.8, .055, .0), (.3, .07, -.014), (.12, .05, -.008)]
 fan = mesh("fan", [tuple(Matrix.Rotation(k * 2.0944, 3, "Z") @ Vector(p)) for k in range(3) for p in blade], [tuple(range(k * 7, k * 7 + 7)) for k in range(3)], "white", False)
 hub = lathe("hub", [(0, -.07), (.09, -.07), (.13, -.03), (.13, .06), (.03, .09), (.03, .48), (0, .48)], "white", 32); vent = lathe("vent", [(0, .0), (.2, .0), (.21, -.02), (.25, -.02), (.26, .01), (.33, .01), (.34, -.02), (.43, -.03), (.46, 0)], "white", 56)
 fans = []
-for r in range(-1, ROWS):
-    y = r * STEP + 8.1 - 4; fans.append(put(fan, (0, y, H - .5), (0, 0, R.uniform(0, 6)))); put(hub, (0, y, H - .5))
-    if y + STEP / 2 < Y1: put(vent, (0, y + STEP / 2, H - .015))
-    for x, dy in ((-.62, 2.2), (.62, 2.2), (-.62, 6), (.62, 6)):
-        if y + dy > Y1 - .3: continue
-        put(spot_can, (x, y + dy, H - .18), (0, 0, 0)); put(lens, (x, y + dy, H - .181)); light("SPOT", (x, y + dy, H - .2), 430, (1, .76, .5), (x * 5.2, y + dy + (1.8 if dy < 4 else -1.8), 0), spot_size=1.25, spot_blend=.7, shadow_soft_size=.04)
+for y in (-4.6, 2.7, 10.1, 17):
+    fans.append(put(fan, (0, y, H - .5), (0, 0, R.uniform(0, 6)))); put(hub, (0, y, H - .5)); put(vent, (0, y + 2.6, H - .015))
+for y in ROWS_Y:
+    for x, dy in ((-.8, -2.6), (.8, -2.6), (-.8, 2.2), (.8, 2.2)):
+        put(spot_can, (x, y + dy, H - .18)); put(lens, (x, y + dy, H - .181)); light("SPOT", (x, y + dy, H - .2), 620, (1, .74, .47), (x * 4.6, y - dy * .1, 3.4), spot_size=1.35, spot_blend=.8, shadow_soft_size=.04)
+    for x in (-7.8, 7.8): put(lens, (x, y + 3.6, H - .02)); light("SPOT", (x, y + 3.6, H - .1), 260, (1, .76, .5), (x, y + 3.6, 0), spot_size=1.5, spot_blend=.8, shadow_soft_size=.05)
+light("SPOT", (1.5, 15.7, 4.2), 60, (1, .8, .58), (1.05, 16.35, .7), spot_size=.7, spot_blend=1, shadow_soft_size=.12)
+for y in (4.2, 7, 9.8, 12.6, 16.6): light("SPOT", (0, y, H - .1), 230, (1, .78, .54), (0, y, 0), spot_size=1.1, spot_blend=1, shadow_soft_size=.05)
 
 # furniture
 def chair():
@@ -248,25 +250,35 @@ def setting(x, y, n=3):
     for k in range(n): t = a + k * 2 * math.pi / n + R.uniform(-.12, .12); d = R.uniform(.62, .76); inst(CH, (x + d * math.cos(t), y + d * math.sin(t), 0), t + math.pi / 2 + R.uniform(-.18, .18) + math.pi)
     for k in range(n - 1): t = a + k * 2 * math.pi / n; p = (x + .27 * math.cos(t), y + .27 * math.sin(t), .752); [put(o, p) for o in (saucer, cup, brew)]
     t = a + 3.6; p = (x + .24 * math.cos(t), y + .24 * math.sin(t), .752); put(dish, p); put(cro, (p[0], p[1] - .02, p[2] + .006), (0, 0, R.uniform(0, 6)), 1.05); put(votive, (x, y, .752)); put(flame, (x, y, .752))
-for r in range(0, ROWS):
-    y = r * STEP + 4
-    for s in (-1, 1):
-        if r: setting(s * 2.75, y + 2.5, 3); setting(s * 2.9, y - 2.2, 4)
-        else: setting(s * 2.8, y + 2.7, 3)
-        setting(s * 7.7, y + 2.6, 4); setting(s * 7.8, y - 1.9 + 5.9, 3)
-    for s in (-1, 1):                                                         # benches by the glass
-        put(box("bench", .62, 3.2, .34, "plaster", .02), (s * 9.6, y + 3.6, .09)); put(box("pad", .6, 3.16, .1, "linen", .04), (s * 9.6, y + 3.6, .43)); put(box("under", .5, 3.0, .03, "strip", 0), (s * 9.6, y + 3.6, .055))
-
-# pastry counters by the door
+for y in (4.4, 7.2, 10.0, 12.8):
+    for s in (-1, 1): setting(s * 1.95, y + R.uniform(-.1, .1), 4)
+setting(1.05, 16.35, 3); setting(-2.0, 16.2, 4)
 for s in (-1, 1):
-    x, y, L = s * 2.55, 1.0, 3.6; put(box("counter", .86, L, .82, "plaster", .015), (x, y, .1)); put(box("glow", .74, L - .12, .02, "strip", 0), (x, y, .075)); put(box("deck", .9, L + .04, .035, "oak", .008), (x, y, .92))
-    for q in (-.42, .42): put(mesh("pane", [(x + q, y - L / 2, .955), (x + q, y + L / 2, .955), (x + q, y + L / 2, 1.3), (x + q, y - L / 2, 1.3)], [(0, 1, 2, 3)], "glass", False))
-    put(mesh("pane", [(x - .42, y - L / 2, 1.3), (x + .42, y - L / 2, 1.3), (x + .42, y + L / 2, 1.3), (x - .42, y + L / 2, 1.3)], [(0, 1, 2, 3)], "glass", False))
-    for q in (-.42, .42): put(box("rail", .012, L, .012, "dark", 0), (x + q, y, 1.294)); put(box("tube", .014, L - .1, .01, "case", 0), (x + q * .93, y, 1.28))
-    for k in range(6):
-        yy = y - L / 2 + .32 + k * .59; put(box("tray", .74, .5, .025, "top", .008), (x, yy, .957))
-        for i in range(5):
-            for j in range(3): o = (cro, bun)[(k + (s > 0)) % 2]; put(o, (x - .28 + i * .14, yy - .15 + j * .15, .98), (0, 0, R.uniform(-.25, .25) + (0 if o is bun else .3)), R.uniform(.92, 1.08))
+    for y in (-3.4, 1.4, 4.0, 6.6, 9.2, 11.8, 16.6, 19.4): setting(s * R.uniform(7.7, 8.0), y, 4)
+    for y0, L in ((.9, 3.9), (8.2, 3.9), (15.6, 3.2)):                          # low cement seats between the columns, lit from below
+        put(box("seat", .62, L, .44, "plaster", .012), (s * 4.55, y0 + L / 2, .06)); put(box("under", .5, L - .06, .02, "strip", 0), (s * 4.55, y0 + L / 2, .035))
+    y = -10
+    while y < Y1 - 3: put(box("bench", .6, 3.4, .36, "plaster", .02), (s * 9.85, y + 1.7, .06)); put(box("pad", .58, 3.36, .1, "linen", .04), (s * 9.85, y + 1.7, .42)); y += 3.6
+
+# the pastry islands in the middle of the room, and two along the sides
+def island(x, y, L, D, h=.78, rz=0, fill=True, tall=.34):
+    M4 = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(rz, 4, "Z"); at = lambda a, b, c: tuple(M4 @ Vector((a, b, c))); ro = (0, 0, rz)
+    put(box("body", L, D, h, "plaster", .012), at(0, 0, .07), ro); put(box("glow", L - .06, D - .06, .025, "strip", 0), at(0, 0, .04), ro); z = h + .07
+    q, w, t = L / 2 - .02, D / 2 - .02, z + tall; P = lambda pts: put(mesh("pane", [at(*p) for p in pts], [(0, 1, 2, 3)], "glass", False))
+    P([(-q, -w, z), (q, -w, z), (q, -w, t), (-q, -w, t)]); P([(-q, w, z), (q, w, z), (q, w, t), (-q, w, t)]); P([(-q, -w, z), (-q, w, z), (-q, w, t), (-q, -w, t)]); P([(q, -w, z), (q, w, z), (q, w, t), (q, -w, t)]); P([(-q, -w, t), (q, -w, t), (q, w, t), (-q, w, t)])
+    for b in (-w, w): put(box("rail", L - .03, .012, .012, "dark", 0), at(0, b, t - .006), ro)
+    put(box("tube", L - .1, .014, .01, "case", 0), at(0, w - .03, t - .02), ro)
+    n = int(L / .42)
+    for k in range(n):
+        a = (k - (n - 1) / 2) * (L - .1) / n; put(box("tray", (L - .1) / n - .05, D - .22, .03, "tray", .008), at(a, 0, z + .004), ro); put(box("paper", (L - .1) / n - .09, D - .27, .004, "paper", 0), at(a, 0, z + .033), ro)
+        if fill:
+            kind = (cro, bun, cro, bun, bun)[(k * 2 + int(y * 3)) % 5]
+            for i in (-1, 1):
+                for j in (-1, 0, 1):
+                    if R.random() < .93: put(kind, at(a + i * .075, j * .15 - .02, z + .038), (0, 0, rz + R.uniform(-.25, .25) + (1.3 if kind is cro else 0)), R.uniform(.9, 1.06))
+M["tray"] = wood("tray", (.34, .19, .075), (.58, .37, .17), 1.2, .45); M["paper"] = plain("paper", (.78, .74, .66), .8)
+island(0, -2.7, 4.2, .85); island(0, -.55, 3.4, .8, .8)
+for s in (-1, 1): put(box("fridge", 1.12, .74, .82, "white", .02), (s * .6, 1.15, .02)); put(box("lid", 1.1, .72, .04, "ceramic", .01), (s * .6, 1.15, .84)); put(box("ice", .98, .58, .012, "case2", 0), (s * .6, 1.15, .885)); island(s * 3.75, -4.3, 3.3, .8, .8, math.pi / 2 - s * .13)
 
 # plants
 def frond(n=26, L=1.5, w=.3, droop=1.1):
@@ -291,7 +303,7 @@ def broad(seed, n=13):
     return mesh("broad", *join(parts), "leaf")
 palms, broads = [palm(i) for i in range(3)], [broad(i) for i in range(3)]
 pot = lathe("pot", [(0, 0), (.2, 0), (.27, .42), (.285, .46), (.255, .46), (.24, .4), (0, .4)], "pot", 44)
-for x, y in [(s * 8.9, r * STEP + 8.6) for r in range(0, ROWS - 1) for s in (-1, 1)] + [(s * 3.5, 3.6) for s in (-1, 1)] + [(s * 2.5, Y1 - .9) for s in (-1, 1)]: put(pot, (x, y, 0)); put(R.choice(palms), (x, y, .38), (0, 0, R.uniform(0, 6)), R.uniform(.72, .9))
+for x, y in [(s * 9.2, y) for y in (-6, 2.7, 10.1, 17.6) for s in (-1, 1)] + [(-2.6, 21.8), (2.6, 21.8)]: put(pot, (x, y, 0)); put(R.choice(palms), (x, y, .38), (0, 0, R.uniform(0, 6)), R.uniform(.72, .9))
 for s in (-1, 1):
     y = Y0 - 2
     while y < Y1 + 14:
@@ -313,22 +325,36 @@ for x, y in spots:
     for me in R.choice(nuts): put(me, (x, y, -.1), (0, 0, a), k)
 plane("terrace", -9, 9, Y1 + .3, Y1 + 4.3, -.02, "floor")
 
-# late sun through the garden side
-light("SUN", (0, 0, 20), 13, (1, .66, .36), None, angle=.018).rotation_euler = Vector((-.40, -.74, -.44)).to_track_quat("-Z", "Y").to_euler()
+# blue hour outside, garden lights among the plants
+for s in (-1, 1):
+    for y in range(-9, 25, 4): light("POINT", (s * (WALL + 1.5), y, .5), 60, (1, .72, .42), shadow_soft_size=.12)
+for x in (-7, -2.4, 2.4, 7): light("POINT", (x, Y1 + 3.6, .6), 85, (1, .72, .42), shadow_soft_size=.12)
 w = D.worlds.new("sky"); S.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); out = nt.nodes.new("ShaderNodeOutputWorld"); bg = nt.nodes.new("ShaderNodeBackground"); rp = nt.nodes.new("ShaderNodeValToRGB"); tc = nt.nodes.new("ShaderNodeTexCoord"); sx = nt.nodes.new("ShaderNodeSeparateXYZ")
-nt.links.new(tc.outputs["Generated"], sx.inputs[0]); nt.links.new(sx.outputs[2], rp.inputs[0]); nt.links.new(rp.outputs[0], bg.inputs[0]); nt.links.new(bg.outputs[0], out.inputs[0]); bg.inputs[1].default_value = 1.9
-e = rp.color_ramp.elements; e[0].position, e[0].color = 0, (1.0, .56, .24, 1); e[1].position, e[1].color = .75, (.30, .40, .56, 1); m_ = e.new(.22); m_.color = (1.0, .72, .46, 1)
+nt.links.new(tc.outputs["Generated"], sx.inputs[0]); nt.links.new(sx.outputs[2], rp.inputs[0]); nt.links.new(rp.outputs[0], bg.inputs[0]); nt.links.new(bg.outputs[0], out.inputs[0]); bg.inputs[1].default_value = float(os.environ.get("SKY", ".55"))
+e = rp.color_ramp.elements; e[0].position, e[0].color = 0, (.62, .36, .30, 1); e[1].position, e[1].color = .7, (.035, .075, .19, 1); m_ = e.new(.22); m_.color = (.17, .22, .40, 1)
 
 if float(os.environ.get("HAZE", "0")):
     hz = Mat("haze"); vo = hz.add("VolumeScatter", Color=(1, .9, .78, 1), Density=float(os.environ["HAZE"]), Anisotropy=.55); hz.t.links.new(vo.outputs[0], hz.out.inputs[1]); M["haze"] = hz.m; put(box("haze", 2 * WALL - .4, Y1 - Y0 - .4, H - .1, "haze", 0), (0, (Y0 + Y1) / 2, .02)); S.cycles.volume_bounces = 0
 
 # ---------------------------------------------------------------- camera
 tall = H_PX > W; cam = D.cameras.new("cam"); C = D.objects.new("cam", cam); root.objects.link(C); S.camera = C
-cam.sensor_fit = "VERTICAL"; cam.sensor_height = 24; cam.lens = 23 if tall else 25; cam.clip_end = 300; cam.dof.use_dof = True; cam.dof.aperture_fstop = 3.2; cam.dof.focus_distance = 7
+cam.sensor_fit = "VERTICAL"; cam.sensor_height = 24; cam.lens = 24 if tall else 25; cam.clip_end = 300; cam.dof.use_dof = True; cam.dof.aperture_fstop = 3.2; cam.dof.focus_distance = 7
+KEYS = [  # progress, camera, target, focus distance, f-stop: from the upper floor, over the counters, down to a table
+    (0, (0, -9.3, 5.05), (0, 8, 2.35), 9, 6), (.2, (0, -7.4, 4.85), (0, 8.4, 2.2), 8, 5), (.45, (.05, -.6, 3.15), (0, 12, 2.0), 8, 4), (.7, (.02, 7.4, 1.72), (.05, 17, 2.1), 6, 3.2), (.86, (.0, 12.0, 1.5), (.4, 17.4, 1.45), 4, 2.6), (1, (.42, 15.2, 1.16), (1.06, 16.42, .74), 1.4, 2.2)]
+def track(p, pick):
+    t = np.array([k[0] for k in KEYS]); v = np.array([np.atleast_1d(pick(k)) for k in KEYS], float); m = np.gradient(v, t, axis=0); m[0] *= .6; m[-1] *= .5; i = min(int(np.searchsorted(t, p, "right")) - 1, len(t) - 2); h = t[i + 1] - t[i]; u = (p - t[i]) / h
+    return (2 * u ** 3 - 3 * u ** 2 + 1) * v[i] + (u ** 3 - 2 * u ** 2 + u) * h * m[i] + (-2 * u ** 3 + 3 * u ** 2) * v[i + 1] + (u ** 3 - u ** 2) * h * m[i + 1]
 def shot(i):
-    p = i / (FRAMES - 1); y = -4.6 + p * (Y1 + 3.4); sway = math.sin(p * math.pi * 2) * .42; rise = math.sin(p * math.pi) ** 1.4 * 1.15
-    C.location = (sway, y, 1.72 + rise); aim = Vector((sway * .35, y + 9, (3.05 if not tall else 3.15) + rise * .3)); aim.z += (2.1 - aim.z) * max(0, (p - .72) / .28) ** 1.5; C.rotation_euler = (aim - C.location).to_track_quat("-Z", "Y").to_euler()
+    p = i / (FRAMES - 1); C.location = track(p, lambda k: k[1]); C.rotation_euler = (Vector(track(p, lambda k: k[2])) - C.location).to_track_quat("-Z", "Y").to_euler(); cam.dof.focus_distance = track(p, lambda k: k[3])[0]; cam.dof.aperture_fstop = track(p, lambda k: k[4])[0]
     for f in fans: f.rotation_euler.z = p * 9
+if os.environ.get("PINS"):                                                       # where each label sits on screen, frame by frame
+    import json
+    from bpy_extras.object_utils import world_to_camera_view
+    S.render.resolution_x, S.render.resolution_y = W, H_PX; pins = dict(tray=(.9, -2.7, 1.2), bamboo=(3.55, 5.9, 3.3), seat=(-4.4, 10.2, .5)); out = {k: [] for k in pins}
+    for i in range(FRAMES):
+        shot(i); bpy.context.view_layer.update()
+        for k, v in pins.items(): c = world_to_camera_view(S, C, Vector(v)); out[k].append([round(c.x, 4), round(1 - c.y, 4)] if c.z > .3 else None)
+    json.dump(out, open(os.environ["PINS"], "w")); picks = []
 
 # ---------------------------------------------------------------- render
 S.render.engine = "CYCLES"; cy = S.cycles; prefs = bpy.context.preferences.addons["cycles"].preferences; got = None
@@ -341,14 +367,13 @@ for kind in ("OPTIX", "CUDA"):
     except Exception as ex: print("no", kind, ex)
 cy.device = "GPU" if got else "CPU"; print("DEVICE", got)
 cy.samples = SPP; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .03; cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.denoising_use_gpu = True; cy.max_bounces = 7; cy.diffuse_bounces = 4; cy.glossy_bounces = 3; cy.transparent_max_bounces = 16; cy.sample_clamp_indirect = 6; cy.caustics_reflective = cy.caustics_refractive = False; cy.use_light_tree = True
-S.render.use_persistent_data = True; S.render.resolution_x, S.render.resolution_y = W, H_PX; S.render.image_settings.file_format = "PNG"; S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; S.view_settings.exposure = float(os.environ.get("EXPO", ".3"))
+S.render.use_persistent_data = True; S.render.resolution_x, S.render.resolution_y = W, H_PX; S.render.image_settings.file_format = "PNG"; S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; S.view_settings.exposure = float(os.environ.get("EXPO", ".55"))
 os.makedirs(OUT, exist_ok=True); import subprocess, time
 def heat():
     try: return int(subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"], capture_output=True, text=True).stdout)
     except Exception: return 0
-VIEWS = dict(  # page headers: camera, target, lens, focus distance, f-stop
-    menu=((-1.15, -1.75, 1.62), (-3.0, 2.6, 1.02), 32, 1.9, 1.6), about=((-1.6, 9.2, 1.15), (3.4, 15.2, 5.6), 19, 7, 5.6), visit=((1.2, Y1 - 9.5, 1.75), (-.4, Y1 + 4, 2.35), 26, 9, 4.0),
-    partner=((1.35, 12.9, 1.28), (2.95, 14.75, .74), 42, 2.3, 1.4), faq=((-6.2, 15.0, 1.5), (-9.6, 21.5, 1.25), 26, 5, 2.8))
+VIEWS = dict(  # page pictures: camera, target, lens, focus distance, f-stop
+    about=((-1.3, 2.4, 1.2), (3.2, 8.6, 6.4), 20, 7, 5.6), visit=((-6.4, 2.2, 1.6), (-9.0, 12, 1.7), 24, 6, 3.2), partner=((-.2, 5.6, 1.3), (1.95, 7.3, .74), 40, 2.7, 1.8))
 if os.environ.get("VIEWS"):
     for name in os.environ["VIEWS"].split(","):
         at, to, lens_, near, stop = VIEWS[name]; C.location = at; C.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); cam.lens = lens_; cam.dof.focus_distance = near; cam.dof.aperture_fstop = stop
@@ -361,4 +386,8 @@ for i in picks:
     time.sleep(float(os.environ.get("REST", "0")))
     while float(os.environ.get("REST", "0")) and heat() > 66: time.sleep(5)
 
-if os.environ.get("BLEND"): bpy.ops.wm.save_as_mainfile(filepath=os.environ["BLEND"], compress=True)
+if os.environ.get("BLEND"):
+    S.frame_start, S.frame_end = 1, FRAMES
+    for i in range(FRAMES):
+        shot(i); [C.keyframe_insert(d, frame=i + 1) for d in ("location", "rotation_euler")]
+    S.frame_set(1); S.render.filepath = "//hall-still.png"; bpy.ops.wm.save_as_mainfile(filepath=os.environ["BLEND"], compress=True)

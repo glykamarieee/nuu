@@ -1,8 +1,12 @@
 "use client";
 import { useEffect, useRef } from "react";
+import pins from "@/data/pins.json";
+import { ramp } from "@/lib/scene";
 import { around, loadOrder, WALK } from "@/lib/walk";
 
 const KEEP = 16; // decoded frames held in memory
+const END = 0.84; // the walk is over here; after it the view settles into a picture
+type Pin = ([number, number] | number[] | null)[];
 const ZOOM = 0.011; // how much bigger the view gets from one frame to the next
 
 /** Walks through the rendered hall as the page scrolls. The still poster stays if it can't run. */
@@ -13,7 +17,10 @@ export function Walk() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || net?.saveData) return;
     const canvas = ref.current!, host = canvas.closest<HTMLElement>(".walk")!, g = canvas.getContext("2d", { alpha: false });
     if (!g) return;
-    const { dir, count } = innerWidth < 761 ? WALK.tall : WALK.wide;
+    const small = innerWidth < 761, { dir, count } = small ? WALK.tall : WALK.wide;
+    const labels = [...host.querySelectorAll<HTMLElement>(".pin")].map((el) => ({ el, at: (small ? pins.tall : pins.wide)[el.dataset.pin as "tray"] as Pin, from: Number(el.dataset.from), to: Number(el.dataset.to) }));
+    const view = canvas.parentElement!, title = host.querySelector<HTMLElement>(".open")!, after = host.querySelector<HTMLElement>(".after")!, calm = host.querySelector<HTMLElement>(".calm")!;
+    let tone = "", shown = -1;
     const files = new Map<number, Blob>(), ready = new Map<number, ImageBitmap>(), busy = new Set<number>(), quit = new AbortController();
     let raf = 0, p = -1, mx = 0, my = 0, tx = 0, ty = 0, seen = true, last = "", gone = false;
 
@@ -32,14 +39,40 @@ export function Walk() {
       g.globalAlpha = alpha;
       g.drawImage(b, (canvas.width - w) / 2 - mx * canvas.width * 0.012, (canvas.height - h) / 2 - my * canvas.height * 0.01, w, h);
     };
+    // the hall shrinks into a framed picture on the page
+    const settle = (v: number) => {
+      const t = ramp(v, END + 0.02, 0.97), open = 1 - ramp(v, 0.015, 0.075);
+      view.style.transform = t ? `translate3d(0,${-t * (small ? 13 : 11)}%,0) scale(${1 - t * (small ? 0.42 : 0.46)})` : "";
+      title.style.opacity = String(open); title.style.visibility = open < 0.02 ? "hidden" : "visible";
+      title.style.transform = `translate3d(0,${(1 - open) * -30}px,0)`;
+      calm.style.opacity = String(ramp(v, 0.6, 0.66) * (1 - ramp(v, 0.78, 0.84)));
+      after.style.opacity = String(ramp(v, 0.91, 0.98)); after.style.transform = `translate3d(0,${(1 - ramp(v, 0.9, 0.98)) * 24}px,0)`;
+      const now = t > 0.3 ? "light" : "dark";
+      if (now !== tone) { tone = host.dataset.tone = now; dispatchEvent(new Event("nuu-tone")); }
+    };
+    // captions stay fixed to the things they name
+    const label = (at: number) => {
+      const i = Math.floor(at), f = at - i, W = canvas.clientWidth, H = canvas.clientHeight, s = Math.max(W / (small ? 720 : 1600), H / (small ? 1280 : 900)) * 1.035, w = (small ? 720 : 1600) * s, h = (small ? 1280 : 900) * s;
+      for (const l of labels) {
+        const a = l.at[i], b = l.at[Math.min(i + 1, count - 1)] ?? a, n = at / (count - 1), o = a ? ramp(n, l.from, l.from + 0.035) * (1 - ramp(n, l.to - 0.035, l.to)) : 0;
+        l.el.style.opacity = String(o);
+        if (!a || !b || !o) continue;
+        const x = (W - w) / 2 + (a[0] + (b[0] - a[0]) * f) * w - mx * W * 0.012, y = (H - h) / 2 + (a[1] + (b[1] - a[1]) * f) * h - my * H * 0.01;
+        if (x < 14 || x > W - 14) { l.el.style.opacity = "0"; continue; } // never point at something off screen
+        l.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; l.el.classList.toggle("flip", x > W * 0.55); l.el.style.setProperty("--grow", String(o));
+      }
+    };
     const frame = () => {
       raf = seen ? requestAnimationFrame(frame) : 0;
-      const r = host.getBoundingClientRect(), goal = Math.round(Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))) * (count - 1)) / (count - 1); // rest on a whole frame, never between two
+      const r = host.getBoundingClientRect(), all = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+      const goal = Math.round(Math.min(1, all / END) * (count - 1)) / (count - 1); // rest on a whole frame, never between two
+      settle(shown = shown < 0 || Math.abs(all - shown) < 0.0003 ? all : shown + (all - shown) * 0.14);
       p = p < 0 ? goal : Math.abs(goal - p) < 0.0002 ? goal : p + (goal - p) * 0.16; mx += (tx - mx) * 0.06; my += (ty - my) * 0.06;
       const at = p * (count - 1), key = `${at.toFixed(3)} ${mx.toFixed(3)} ${my.toFixed(3)}`;
       const [wantA, wantB] = around(at, (i) => files.has(i), count);
       [wantA, wantB].forEach((i) => i >= 0 && decode(i));
       for (let i = 1; i < 6; i++) { decode(Math.floor(at) + i); decode(Math.floor(at) - i); }
+      label(at);
       if (key === last) return;
       const [a, b] = around(at, (i) => ready.has(i), count);
       if (a < 0) return;
@@ -47,8 +80,6 @@ export function Walk() {
       const f = b < 0 ? 0 : (at - a) / (b - a), mix = Math.min(1, Math.max(0, (f - 0.3) / 0.4)), gap = b < 0 ? 0 : b - a;
       paint(ready.get(a)!, 1 + f * gap * ZOOM, 1);
       if (b >= 0 && mix > 0) paint(ready.get(b)!, 1 - (1 - f) * gap * ZOOM * 0.6, mix);
-      const dawn = Math.min(1, Math.max(0, (p - 0.885) / 0.1));
-      if (dawn) { g.globalAlpha = dawn * dawn * (3 - 2 * dawn); g.fillStyle = "#f0e2cb"; g.fillRect(0, 0, canvas.width, canvas.height); }
       canvas.classList.add("on");
       trim(at);
     };

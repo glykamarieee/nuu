@@ -1,5 +1,5 @@
 /** Frames rendered in Blender by scripts/hall. Change the folder name whenever the frames change. */
-export const WALK = { wide: { dir: "/walk/v1/wide", count: 96 }, tall: { dir: "/walk/v1/tall", count: 72 } };
+export const WALK = { wide: { dir: "/walk/v2/wide", count: 96 }, tall: { dir: "/walk/v2/tall", count: 72 } };
 
 /** Load order: the whole walk roughly first, then the frames in between. */
 export function loadOrder(count: number) {

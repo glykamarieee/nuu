@@ -73,7 +73,7 @@ export function MenuBrowser() {
   const jump = (id: string) => document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
   return <>
-    <div className="no-print mt-9 grid gap-4">
+    <div className="no-print mt-8 grid gap-4">
       <div className="field max-w-[440px]"><label htmlFor="find">Find a dish or drink</label><input id="find" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Try: ube, shrimp, matcha" /></div>
       <div className="chips" role="group" aria-label="Filter drinks and prices">{filters.map(([n]) => <button key={n} type="button" className="chip" aria-pressed={filter === n} onClick={() => setFilter(filter === n ? "" : n)}>{n}</button>)}
         <button type="button" className="chip" aria-expanded={help !== null} onClick={() => { setHelp(help === null ? "" : null); setMood(""); }}>Help me choose</button></div>
@@ -84,7 +84,7 @@ export function MenuBrowser() {
         {help && <button type="button" className="link min-h-11 justify-self-start" onClick={() => { setHelp(""); setMood(""); }}>Start again</button>}
       </div>}
     </div>
-    {found ? <section aria-live="polite" className="pt-10"><h2 className="!text-[2.2rem]">{found.length ? `${found.length} ${found.length === 1 ? "match" : "matches"}` : "No matches"}</h2>
+    {found ? <section aria-live="polite" className="pt-10"><h2 className="!text-[1.5rem]">{found.length ? `${found.length} ${found.length === 1 ? "match" : "matches"}` : "No matches"}</h2>
       {!found.length && <p className="mt-3">Try a shorter word, or clear the search.</p>}
       <button type="button" className="link min-h-11" onClick={() => { setQ(""); setFilter(""); }}>Show the full menu</button>
       <ul className="max-w-[900px]">{found.map((i) => <Row key={i.id} item={i} plain />)}</ul></section> : null}

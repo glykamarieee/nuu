@@ -81,7 +81,7 @@ function Panel({ lines, setLines, add, close }: { lines: Line[]; setLines: (f: (
 
   return <>
     <div className="flex items-center justify-between">
-      <h2 id="order-title" className="!text-[2.4rem]">Your order</h2>
+      <h2 id="order-title" className="!text-[1.6rem]">Your order</h2>
       <button type="button" className="x" onClick={close}>Close</button>
     </div>
     {!lines.length ? <div className="mt-8 grid justify-items-start gap-5"><p>Nothing here yet. Add something from the menu.</p><Link href="/menu" className="btn" onClick={close}>See the menu</Link></div> : <>
@@ -89,7 +89,7 @@ function Panel({ lines, setLines, add, close }: { lines: Line[]; setLines: (f: (
         {lines.map((l) => { const i = find(l.id)!, k = key(l); return <li key={k} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
           <div><b>{i.name}</b>{i.variants[l.variant].label && <span className="block">{i.variants[l.variant].label}</span>}</div>
           <b className="text-right">{peso(linePrice(l))}</b>
-          {i.choices ? <select aria-label={`Side for ${i.name}`} className="min-h-11 rounded-[3px] bg-[#fbf5ea] px-3" value={l.choice}
+          {i.choices ? <select aria-label={`Side for ${i.name}`} className="min-h-11 rounded-[6px] bg-[#f8f7f4] px-3" value={l.choice}
             onChange={(e) => { const choice = e.target.value; setLines((all) => addLine(all.filter((x) => key(x) !== k), { ...l, choice })); }}>
             {i.choices.map((c) => <option key={c}>{c}</option>)}</select> : <span />}
           <span className="qty"><button type="button" aria-label={`One less ${i.name}`} onClick={() => setLines((a) => setQty(a, k, l.qty - 1))}>−</button><span>{l.qty}</span>
@@ -97,10 +97,10 @@ function Panel({ lines, setLines, add, close }: { lines: Line[]; setLines: (f: (
         </li>; })}
       </ul>
       {suggest && <p className="mt-6">Goes well with {suggest.name}. <button type="button" className="link min-h-11" onClick={() => add(suggest.id, 0)}>Add for {peso(suggest.variants[0].price)}</button></p>}
-      <p className="mt-5 flex justify-between border-t-2 border-clay pt-4 text-[1.5rem] font-bold"><span>Total</span><span>{peso(total(lines))}</span></p>
+      <p className="mt-5 flex justify-between border-t border-bark pt-4 text-[1.125rem] font-bold"><span>Total</span><span>{peso(total(lines))}</span></p>
       <p>Pay at the cafe.</p>
       {done ? <div className="mt-7 grid gap-4" role="status">
-        <h3 className="text-[1.8rem]">{isConcept ? "Your order summary" : "Send this to the cafe"}</h3>
+        <h3 className="text-[1.35rem]">{isConcept ? "Your order summary" : "Send this to the cafe"}</h3>
         <pre className="note whitespace-pre-wrap font-body">{done}</pre>
         <p><b>{isConcept ? "This order was not sent." : "Your order is confirmed once the cafe replies."}</b>{isConcept && ` This site is a design concept and doesn't take real orders. To order from the cafe, call ${cafe.phone}.`}</p>
         <div className="btns"><button type="button" className="btn" onClick={copy}>{copied || "Copy summary"}</button><button type="button" className="btn quiet" onClick={() => setDone("")}>Change details</button></div>
