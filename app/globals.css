@@ -167,7 +167,7 @@
   .prints img { width: min(100%, 460px); } .prints img.up { width: min(100%, 368px); }
   .prints img.on { clip-path: inset(0); z-index: 2; } .prints img.past { clip-path: inset(0 0 100% 0); }
   .picks ul { margin: 34px 0 36px; }
-  .picks li a { display: flex; justify-content: space-between; gap: 20px; padding: 17px 0; border-bottom: 1px solid var(--line); font-size: 1.125rem; opacity: .62; transition: opacity .35s, padding .5s var(--soft); }
+  .picks li a { display: flex; justify-content: space-between; gap: 20px; padding: 17px 0; border-bottom: 1px solid var(--line); font-size: 1.125rem; opacity: .7; transition: opacity .35s, padding .5s var(--soft); }
   .picks li a.on { opacity: 1; padding-left: 16px; }
   @media (max-width: 760px) { .picks { grid-template-columns: 1fr; gap: 26px; } .prints { top: 74px; height: 230px; z-index: 3; background: var(--color-husk); margin-inline: calc(var(--pad) * -1); box-shadow: 0 12px 12px var(--color-husk); } .prints img, .prints img.up { width: auto; height: 214px; max-width: 86%; } .picks li a { opacity: .72; } }
 
