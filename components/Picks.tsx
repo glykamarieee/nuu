@@ -2,41 +2,74 @@
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import dirty from "@/assets/matcha-2.jpg";
-import mango from "@/assets/matcha-3.jpg";
-import berry from "@/assets/matcha-1.jpg";
+import glasses from "@/assets/matcha.jpg";
+import peg from "@/assets/peg.webp";
+import poles from "@/assets/poles.webp";
 import burger from "@/assets/t-burger.jpg";
 import mushroom from "@/assets/t-mushroom.jpg";
 import salad from "@/assets/t-salad.jpg";
 import tea from "@/assets/t-tea.jpg";
 import { allItems } from "@/data/menu";
 import { peso } from "@/lib/order";
+import { ramp, still } from "@/lib/scene";
+import { useOrder } from "./Order";
 
-const picks: [string, StaticImageData][] = [
-  ["mushroom-open-toast", mushroom], ["matcha-strawberry-latte", berry], ["shrimp-royale-burger", burger], ["dirty-matcha-latte", dirty],
-  ["seasonal-garden-egg-salad", salad], ["matcha-mango-latte", mango], ["citron-tea", tea],
-];
-const rows = picks.map(([id, src]) => ({ item: allItems.find((i) => i.id === id)!, src }));
+const find = (id: string) => allItems.find((i) => i.id === id)!;
+const tickets: [string, StaticImageData][] = [["mushroom-open-toast", mushroom], ["shrimp-royale-burger", burger], ["seasonal-garden-egg-salad", salad], ["citron-tea", tea]];
+const drinks: [string, number, number][] = [["matcha-strawberry-latte", 23.7, 15], ["dirty-matcha-latte", 48.5, 27], ["matcha-mango-latte", 74.7, 39]];
 
-/** A plain list. The photo beside it follows the row you are on. */
+function Ticket({ id, src }: { id: string; src: StaticImageData }) {
+  const { add } = useOrder(), [did, setDid] = useState(false), item = find(id);
+  return <li className="ticket"><Image className="peg" src={peg} alt="" sizes="40px" />
+    <div className="paper"><Image src={src} alt="" sizes="260px" /><h3>{item.name}</h3><p>{item.desc}</p>
+      <div className="foot-row"><b>{peso(item.variants[0].price)}</b><button type="button" className="buy" aria-label={`Add ${item.name}, ${peso(item.variants[0].price)}`} onClick={() => { add(id, 0); setDid(true); setTimeout(() => setDid(false), 1100); }}>{did ? "Added" : "Add"}</button></div></div></li>;
+}
+
+/** Order tickets pegged to a bamboo pole. They slide past as you scroll and swing with the speed, then the bar takes over. */
 export function Picks() {
-  const [on, setOn] = useState(0);
-  const list = useRef<HTMLUListElement>(null);
+  const host = useRef<HTMLElement>(null), track = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    let raf = 0;
-    const read = () => {
-      raf = 0;
-      const r = list.current!.getBoundingClientRect(), p = (innerHeight * (innerWidth < 761 ? 0.66 : 0.52) - r.top) / r.height;
-      if (p > -0.4 && p < 1.4) setOn(Math.min(rows.length - 1, Math.max(0, Math.floor(p * rows.length))));
+    if (still()) return;
+    const el = host.current!, t = track.current!, stage = t.parentElement!, hung = [...t.querySelectorAll<HTMLElement>(".ticket")].map((n, i) => ({ n, a: 0, v: 0, soft: 0.02 + i * 0.0025 })), pano = t.querySelector<HTMLElement>(".pano")!, img = pano.querySelector<HTMLElement>(".set")!, tags = [...pano.querySelectorAll<HTMLElement>(".pin-link")];
+    let raf = 0, seen = false, x = NaN, tone = "";
+    const travel = () => t.scrollWidth - innerWidth;
+    const frame = () => {
+      raf = seen ? requestAnimationFrame(frame) : 0;
+      const r = el.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))), far = travel(), goal = -Math.min(1, p / 0.94) * far, was = x;
+      x = Number.isNaN(x) || Math.abs(goal - x) < 0.2 ? goal : x + (goal - x) * 0.13;
+      const speed = Number.isNaN(was) ? 0 : x - was;
+      if (speed) t.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+      for (const h of hung) { // a light pendulum, pushed by the movement of the pole
+        if (!speed && Math.abs(h.a) < 0.02 && Math.abs(h.v) < 0.02) continue;
+        h.v += -h.a * h.soft - speed * 0.011; h.v *= 0.955; h.a = Math.max(-16, Math.min(16, h.a + h.v));
+        h.n.style.transform = `rotate(${h.a.toFixed(2)}deg)`;
+      }
+      if (speed) {
+        const left = pano.offsetLeft + x, inn = 1 - Math.max(0, left) / innerWidth;
+        img.style.transform = `translate3d(${(-Math.max(0, left) * 0.16).toFixed(1)}px,-50%,0)`;
+        tags.forEach((g, i) => { const o = ramp(inn, 0.5 + i * 0.14, 0.7 + i * 0.14); g.style.opacity = String(o); g.style.setProperty("--grow", String(o)); });
+        const now = left < innerWidth * 0.4 ? "dark" : "light";
+        if (now !== tone) { tone = el.dataset.tone = now; dispatchEvent(new Event("nuu-tone")); }
+      }
     };
-    const go = () => { if (!raf) raf = requestAnimationFrame(read); };
-    addEventListener("scroll", go, { passive: true });
-    return () => { removeEventListener("scroll", go); cancelAnimationFrame(raf); };
+    const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !raf) raf = requestAnimationFrame(frame); });
+    // tabbing to something further along brings it into view
+    const focus = (e: FocusEvent) => {
+      stage.scrollLeft = 0;
+      const b = (e.target as HTMLElement).getBoundingClientRect(), at = b.left + b.width / 2 - (Number.isNaN(x) ? 0 : x), far = travel();
+      if (b.left > 20 && b.right < innerWidth - 20) return;
+      const p = Math.min(1, Math.max(0, (at - innerWidth / 2) / far)) * 0.94;
+      scrollTo({ top: el.getBoundingClientRect().top + scrollY + p * (el.offsetHeight - innerHeight), behavior: "instant" });
+    };
+    el.classList.add("live"); eye.observe(el); el.addEventListener("focusin", focus);
+    return () => { seen = false; eye.disconnect(); cancelAnimationFrame(raf); el.removeEventListener("focusin", focus); };
   }, []);
-  return <section className="picks wrap" id="picks" data-tone="light">
-    <div className="prints" aria-hidden="true">{rows.map(({ item, src }, i) => <Image key={item.id} src={src} alt="" sizes="(max-width: 760px) 60vw, 420px" className={`${src.height > src.width ? "up" : ""} ${i === on ? "on" : i < on ? "past" : ""}`} style={{ aspectRatio: `${src.width}/${src.height}` }} />)}</div>
-    <div><h2>From the kitchen and the bar</h2>
-      <ul ref={list}>{rows.map(({ item }, i) => <li key={item.id}><Link href={`/menu#${item.id}`} className={i === on ? "on" : ""} onPointerEnter={(e) => e.pointerType === "mouse" && setOn(i)} onFocus={() => setOn(i)}><span>{item.name}</span><span>{peso(item.variants[0].price)}</span></Link></li>)}</ul>
-      <Link className="btn" href="/menu">See all 18 dishes and 45 drinks</Link></div>
-  </section>;
+  return <section className="pass" id="picks" ref={host} data-tone="light"><div className="stage"><div className="track" ref={track}>
+    <div className="line"><div className="pole" aria-hidden="true"><i style={{ backgroundImage: `url(${poles.src})` }} /></div>
+      <div className="intro"><h2>From the kitchen</h2><p>Four to start with. Add one to your order, or keep going to the bar.</p></div>
+      <ul>{tickets.map(([id, src]) => <Ticket key={id} id={id} src={src} />)}</ul></div>
+    <div className="pano on-dark"><div className="set"><Image src={glasses} alt="Three iced matcha drinks in NÚU glasses: strawberry, dirty matcha and mango" sizes="(max-width: 760px) 170vh, 110vw" />
+      {drinks.map(([id, x, y]) => <Link key={id} href={`/menu#${id}`} className="pin-link" style={{ left: `${x}%`, top: `${y}%` }}><span>{find(id).name} <b>{peso(find(id).variants[0].price)}</b></span></Link>)}</div>
+      <div className="bar-text"><h2>And from the bar</h2><Link className="btn light" href="/menu">See all 18 dishes and 45 drinks</Link></div></div>
+  </div></div></section>;
 }

@@ -373,12 +373,23 @@ def heat():
     try: return int(subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"], capture_output=True, text=True).stdout)
     except Exception: return 0
 VIEWS = dict(  # page pictures: camera, target, lens, focus distance, f-stop
-    about=((-1.3, 2.4, 1.2), (3.2, 8.6, 6.4), 20, 7, 5.6), visit=((-6.4, 2.2, 1.6), (-9.0, 12, 1.7), 24, 6, 3.2), partner=((-.2, 5.6, 1.3), (1.95, 7.3, .74), 40, 2.7, 1.8))
+    about=((-1.3, 2.4, 1.2), (3.2, 8.6, 6.4), 20, 7, 5.6), visit=((-6.4, 2.2, 1.6), (-9.0, 12, 1.7), 24, 6, 3.2), partner=((-.2, 5.6, 1.3), (1.95, 7.3, .74), 40, 2.7, 1.8),
+    upstairs=((0, -9.3, 5.05), (0, 8, 2.6), 21, 9, 8))
 if os.environ.get("VIEWS"):
     for name in os.environ["VIEWS"].split(","):
         at, to, lens_, near, stop = VIEWS[name]; C.location = at; C.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); cam.lens = lens_; cam.dof.focus_distance = near; cam.dof.aperture_fstop = stop
         S.render.filepath = os.path.join(OUT, name + ".png"); bpy.ops.render.render(write_still=True); print("VIEW", name, flush=True)
     picks = []
+if os.environ.get("PLAN"):                                                       # the hall from above, sliced open at head height like an architect's plan
+    cam.type = "ORTHO"; cam.sensor_fit = "AUTO"; cam.ortho_scale = max(Y1 - Y0 + 3, (2 * WALL + 3) * W / H_PX); cam.dof.use_dof = False; cam.clip_start = 40 - 2.35
+    C.location = (0, (Y0 + Y1) / 2, 40); C.rotation_euler = (0, 0, math.pi / 2); S.view_settings.exposure = float(os.environ.get("EXPO", "1"))
+    cut = [glow(f"cut{k}", c, .42) for k, c in enumerate(((.62, .38, .16), (.50, .29, .11), (.70, .46, .21)))]
+    def disc(r, z, mat, n): return lathe(f"d{len(D.meshes)}", [(0, z), (r, z)], mat, n, False)
+    M.update({f"cut{k}": c for k, c in enumerate(cut) if c}); caps = [disc(.052, 2.33, f"cut{k}", 14) for k in range(3)]
+    for x, y in [(s * X, y) for y in ROWS_Y for s in (-1, 1)] + [(0, 20.6)]:             # the cut poles, end on
+        for r in np.arange(0, 1.0, .118):
+            for j in range(max(1, int(2 * math.pi * r / .118))): a = 2 * math.pi * j / max(1, int(2 * math.pi * r / .118)) + r * 9; put(caps[(j * 7 + int(r * 90)) % 3], (x + r * math.cos(a), y + r * math.sin(a), 0))
+    S.render.filepath = os.path.join(OUT, "plan.png"); print("PLAN", Y0, Y1, WALL, cam.ortho_scale, flush=True); bpy.ops.render.render(write_still=True); picks = []
 for i in picks:
     path = os.path.join(OUT, f"{i:03d}.png")
     if os.path.exists(path): continue

@@ -5,7 +5,9 @@ import { ramp } from "@/lib/scene";
 import { around, loadOrder, WALK } from "@/lib/walk";
 
 const KEEP = 16; // decoded frames held in memory
-const END = 0.84; // the walk is over here; after it the view settles into a picture
+const END = 0.84; // the walk is over here; after it you are at the table
+// things on the table you can tap: where they are in the last frame, wide and tall
+const SPOTS = { cup: [[0.41, 0.49], [0.23, 0.49]], bread: [[0.545, 0.425], [0.63, 0.425]], chair: [[0.77, 0.72], [0.42, 0.378]] } as const;
 type Pin = ([number, number] | number[] | null)[];
 const ZOOM = 0.011; // how much bigger the view gets from one frame to the next
 
@@ -19,7 +21,7 @@ export function Walk() {
     if (!g) return;
     const small = innerWidth < 761, { dir, count } = small ? WALK.tall : WALK.wide;
     const labels = [...host.querySelectorAll<HTMLElement>(".pin")].map((el) => ({ el, at: (small ? pins.tall : pins.wide)[el.dataset.pin as "tray"] as Pin, from: Number(el.dataset.from), to: Number(el.dataset.to) }));
-    const view = canvas.parentElement!, title = host.querySelector<HTMLElement>(".open")!, after = host.querySelector<HTMLElement>(".after")!, calm = host.querySelector<HTMLElement>(".calm")!;
+    const view = canvas.parentElement!, title = host.querySelector<HTMLElement>(".open")!, after = host.querySelector<HTMLElement>(".after")!, spots = [...host.querySelectorAll<HTMLElement>(".spot")], calm = host.querySelector<HTMLElement>(".calm")!;
     let tone = "", shown = -1;
     const files = new Map<number, Blob>(), ready = new Map<number, ImageBitmap>(), busy = new Set<number>(), quit = new AbortController();
     let raf = 0, p = -1, mx = 0, my = 0, tx = 0, ty = 0, seen = true, last = "", gone = false;
@@ -39,15 +41,20 @@ export function Walk() {
       g.globalAlpha = alpha;
       g.drawImage(b, (canvas.width - w) / 2 - mx * canvas.width * 0.012, (canvas.height - h) / 2 - my * canvas.height * 0.01, w, h);
     };
-    // the hall shrinks into a framed picture on the page
+    // at the end the view leans in over the table and the things on it name themselves
     const settle = (v: number) => {
-      const t = ramp(v, END + 0.02, 0.97), open = 1 - ramp(v, 0.015, 0.075);
-      view.style.transform = t ? `translate3d(0,${-t * (small ? 13 : 11)}%,0) scale(${1 - t * (small ? 0.42 : 0.46)})` : "";
+      const lean = 1 + ramp(v, END, 1) * 0.05, open = 1 - ramp(v, 0.015, 0.075);
+      view.style.transform = lean > 1 ? `scale(${lean.toFixed(4)})` : "";
       title.style.opacity = String(open); title.style.visibility = open < 0.02 ? "hidden" : "visible";
       title.style.transform = `translate3d(0,${(1 - open) * -30}px,0)`;
       calm.style.opacity = String(ramp(v, 0.6, 0.66) * (1 - ramp(v, 0.78, 0.84)));
-      after.style.opacity = String(ramp(v, 0.91, 0.98)); after.style.transform = `translate3d(0,${(1 - ramp(v, 0.9, 0.98)) * 24}px,0)`;
-      const now = t > 0.3 ? "light" : "dark";
+      const laid = ramp(v, 0.845, 0.89); after.style.opacity = String(laid); after.style.visibility = laid ? "visible" : "hidden"; after.style.transform = `translate3d(0,${(1 - laid) * 24}px,0)`;
+      const W = canvas.clientWidth, H = canvas.clientHeight, iw = small ? 720 : 1600, ih = small ? 1280 : 900, s = Math.max(W / iw, H / ih) * 1.035;
+      spots.forEach((e, i) => {
+        const [x, y] = SPOTS[e.dataset.spot as "cup"][small ? 1 : 0], o = ramp(v, 0.86 + i * 0.025, 0.9 + i * 0.025);
+        e.style.left = `${W / 2 + ((x - 0.5) * iw * s - mx * W * 0.012) * lean}px`; e.style.top = `${H / 2 + ((y - 0.5) * ih * s - my * H * 0.01) * lean}px`; e.style.opacity = String(o); e.style.visibility = o ? "visible" : "hidden"; e.style.setProperty("--grow", String(o));
+      });
+      const now = "dark";
       if (now !== tone) { tone = host.dataset.tone = now; dispatchEvent(new Event("nuu-tone")); }
     };
     // captions stay fixed to the things they name

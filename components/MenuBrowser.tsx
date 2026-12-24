@@ -12,6 +12,7 @@ import poles from "@/assets/poles.webp";
 import { Glass } from "./Glass";
 import { useOrder } from "./Order";
 import { Rise } from "./Rise";
+import { Sample } from "./Sample";
 
 const home = new Map(allItems.map((i) => [i.id, i]));
 
@@ -39,12 +40,12 @@ function Row({ item, plain }: { item: Item; plain?: boolean }) {
     try { if (navigator.share) await navigator.share({ title: item.name, url }); else { await navigator.clipboard.writeText(url); setShared("Link copied"); setTimeout(() => setShared("Share"), 2000); } } catch {}
   };
   const full = home.get(item.id)!, hot = item.variants.every((v) => !/iced/i.test(v.label));
-  return <li className={`item ${item.photo ? "pictured" : ""}`} id={plain ? undefined : item.id}>
+  return <li className={`item ${item.photo ? "pictured" : ""}`} id={plain ? undefined : item.id} data-item={item.id}>
     {item.photo ? <Image src={photos[item.photo]} alt="" sizes="170px" /> : full.group === "drinks" ? <Glass name={item.name} category={full.category} hot={hot} /> : null}
     <div>
       <h3>{item.name}{item.isNew && <span className="ml-3 text-clay">New</span>}</h3>{item.desc && <p className="d">{item.desc}</p>}
       {!plain && <button type="button" className="share" onClick={share} aria-label={`Share ${item.name}`}>{shared}</button>}</div>
-    <div className="buys">{item.variants.map((v, i) => v.dineInOnly || item.soldOut
+    <div className={`buys ${item.variants.length > 2 ? "many" : ""}`}>{item.variants.map((v, i) => v.dineInOnly || item.soldOut
       ? <span key={v.label} className="self-center">{v.label} {peso(v.price)}, {item.soldOut ? "sold out" : "dine-in only"}</span>
       : <button key={v.label} type="button" className={`buy ${did === i ? "did" : ""}`} onClick={() => buy(i)} aria-label={`Add ${item.name}${v.label ? `, ${v.label}` : ""}, ${peso(v.price)}`}>
           {v.label && <span>{v.label}</span>}{peso(v.price)}<span aria-hidden="true">{did === i ? "Added" : "Add"}</span></button>)}</div>
@@ -79,10 +80,13 @@ export function MenuBrowser() {
   const picks = mood && help ? moods[help].find(([n]) => n === mood)![1].map((id) => allItems.find((i) => i.id === id)!) : null;
   const jump = (id: string) => document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
+  const [on, setOn] = useState<Record<string, string>>({ food: menu[0].items[0].id, drinks: "dirty-matcha-latte" });
+  const show = (id?: string) => { const i = id && home.get(id); if (i) setOn((o) => (o[i.group] === id ? o : { ...o, [i.group]: id })); };
   const [here, setHere] = useState("");
   useEffect(() => {
     let raf = 0;
-    const read = () => { raf = 0; let k = ""; document.querySelectorAll<HTMLElement>(".board [role=tabpanel]:not([hidden]) .cat").forEach((c) => { if (!k || c.getBoundingClientRect().top < innerHeight * 0.4) k = c.id.slice(4); }); setHere(k); };
+    const read = () => { raf = 0; let k = ""; document.querySelectorAll<HTMLElement>(".board [role=tabpanel]:not([hidden]) .cat").forEach((c) => { if (!k || c.getBoundingClientRect().top < innerHeight * 0.4) k = c.id.slice(4); }); setHere(k);
+      if (scrollY > 260) { let best = 1e9, id = ""; document.querySelectorAll<HTMLElement>(".board [role=tabpanel]:not([hidden]) .item").forEach((e) => { const r = e.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight * 0.48); if (d < best) { best = d; id = e.dataset.item!; } }); if (best < 400) show(id); } };
     const on = () => { if (!raf) raf = requestAnimationFrame(read); };
     read(); addEventListener("scroll", on, { passive: true });
     return () => { removeEventListener("scroll", on); cancelAnimationFrame(raf); };
@@ -90,8 +94,8 @@ export function MenuBrowser() {
   useEffect(() => { dispatchEvent(new Event("nuu-tone")); }, [tab]);
   const cats = menu.filter((c) => c.group === tab), turn = (t: "food" | "drinks") => setTab(t);
 
-  return <div className="board" data-group={tab} data-tone={tab === "drinks" ? "dark" : "light"}>
-    <div className="page-head"><div><h1><Rise>Menu</Rise></h1><p>18 dishes and 45 drinks. Tap Add to build a pickup order, or just browse. Pastries are chosen at the counter.</p></div></div>
+  return <div className="board" data-group={tab} data-tone={tab === "drinks" ? "dark" : "light"} onPointerOver={(e) => e.pointerType === "mouse" && show((e.target as HTMLElement).closest<HTMLElement>("[data-item]")?.dataset.item)} onFocus={(e) => show(e.target.closest<HTMLElement>("[data-item]")?.dataset.item)}>
+    <div className="lists"><div className="page-head"><h1><Rise>Menu</Rise></h1><p>18 dishes and 45 drinks. Tap Add to build a pickup order. Pastries are chosen at the counter.</p></div>
     <div className="wrap menu-page">
     <div className="no-print finder grid gap-4">
       <div className="field max-w-[440px]"><label htmlFor="find">Find a dish or drink</label><input id="find" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Try: ube, shrimp, matcha" /></div>
@@ -120,6 +124,7 @@ export function MenuBrowser() {
       </div>)}
       </div></div>
     </div>
-    </div>
+    </div></div>
+    <Sample item={home.get(on[tab])!} />
   </div>;
 }

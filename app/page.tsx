@@ -30,7 +30,10 @@ export default function Home() {
         <p className="small"><OpenStatus /></p>
         <p className="hint small" aria-hidden="true">Scroll to walk in<i /></p>
       </div>
-      <div className="after"><p>Rattan chairs in the middle, long benches by the garden, and a second level close to the bamboo. Sit anywhere, stay late.</p><Link className="link" href="/about">About the cafe</Link></div>
+      <div className="laid on-dark"><Link className="spot" data-spot="cup" href="/menu#cafe-latte"><span>Coffee, from ₱110</span></Link>
+        <Link className="spot" data-spot="bread" href="/#tray"><span>Pick a pastry</span></Link>
+        <Link className="spot" data-spot="chair" href="/about#seats"><span>Find your seat</span></Link>
+        <div className="after"><h2>This one&apos;s yours</h2><p>Sit anywhere, stay late. Tap something on the table to start.</p></div></div>
     </div></section>
     <DayNight />
     <Tray />

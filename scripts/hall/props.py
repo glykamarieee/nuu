@@ -100,6 +100,28 @@ def tongs():
     for a in range(n): F += [(a * k + i, a * k + (i + 1) % k, (a + 1) * k + (i + 1) % k, (a + 1) * k + i) for i in range(k)]
     F += [tuple(range(k)), tuple(n * k + i for i in range(k))]; o = obj(S, "arm", V, F, m); o.rotation_euler = (0, 0, 0); lamp(S)
     S.render.filepath = os.path.join(OUT, "tongs.png"); bpy.ops.render.render(write_still=True)
+def plate():
+    """A stoneware plate seen from above, with the cafe's thin brown edge."""
+    S = reset(1000, 1000, 1.08, 128); m = N("glaze"); co = m.add("TexCoord").outputs["Object"]; ln = m.add("VectorMath", {"operation": "LENGTH"}, i0=m.add("Mapping", Vector=co, Scale=(1, 1, 0)).outputs[0]).outputs[1]
+    sp = m.add("TexNoise", Vector=co, Scale=60.0, Detail=2.0).outputs[0]; cloud = m.add("TexNoise", Vector=co, Scale=2.5, Detail=4.0).outputs[0]; edge = m.math("ADD", ln, m.math("MULTIPLY", m.math("SUBTRACT", cloud, .5), .03))
+    col = m.mul(m.mul(m.ramp(cloud, [(.3, (.70, .64, .54)), (.7, (.82, .77, .68))]), m.ramp(sp, [(.24, (.45, .3, .18)), (.3, (1, 1, 1))])), m.ramp(edge, [(.95, (1, 1, 1)), (.975, (.42, .24, .12))]))
+    m.bsdf(Base_Color=col, Roughness=.3, Coat_Weight=.5, Coat_Roughness=.12, Normal=m.add("Bump", Height=cloud, Strength=.15, Distance=.02).outputs[0])
+    prof = [(0, .035), (.60, .035), (.66, .04), (.71, .062), (.75, .10), (.79, .125), (.96, .165), (.985, .165), (1.0, .15), (.99, .13), (.7, .02), (0, 0)]; V, F, n = [], [], 160
+    for r, z in prof: V += [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for i in range(n)]
+    for a in range(len(prof) - 1): F += [(a * n + i, a * n + (i + 1) % n, (a + 1) * n + (i + 1) % n, (a + 1) * n + i) for i in range(n)]
+    obj(S, "plate", V, F, m.m); area(S, (-4, 4, 3.2), (2, 2), 300, (1, .9, .76)); area(S, (5, -3, 6), (4, 4), 90, (1, .82, .64)); S.view_settings.exposure = .1
+    S.render.filepath = os.path.join(OUT, "plate.png"); bpy.ops.render.render(write_still=True)
+def peg():
+    """A wooden clothes peg from the front."""
+    S = reset(120, 400, 1.06); m = oakwood("beech", (.45, .27, .12), (.76, .55, .31), 2, 1.4); w = .17
+    for x0, x1, z in ((-w, w, .12), (-w + .012, w - .012, .02)):
+        pts = [(x0, -1), (x1, -1), (x1, 1), (x0, 1)]; V = [(x, y, a) for a in (z - .1, z) for x, y in pts]; o = obj(S, "leg", V, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m, False); b = o.modifiers.new("b", "BEVEL"); b.width = .025; b.segments = 3
+    st = N("steel"); st.bsdf(Base_Color=(.42, .40, .37, 1), Metallic=1.0, Roughness=.32); V, F, k, n = [], [], 10, 220
+    for a in range(n + 1):
+        t = a / n; ang = t * 2 * math.pi * 5; c = (-w - .03 + 2 * (w + .03) * t, .18 + .05 * math.cos(ang), .15 + .05 * math.sin(ang))
+        for i in range(k): b = 2 * math.pi * i / k; V.append((c[0] + .012 * math.cos(b), c[1] + .012 * math.sin(b) * math.cos(ang), c[2] + .012 * math.sin(b) * math.sin(ang)))
+    for a in range(n): F += [(a * k + i, a * k + (i + 1) % k, (a + 1) * k + (i + 1) % k, (a + 1) * k + i) for i in range(k)]
+    obj(S, "spring", V, F, st.m); lamp(S); S.render.filepath = os.path.join(OUT, "peg.png"); bpy.ops.render.render(write_still=True)
 def column():
     """The About page: one of the hall's columns rising pole by pole, tier by tier."""
     S = reset(860, 960, 5, int(os.environ.get("SPP", "40"))); src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hall.py"), encoding="utf8").read(); FR = 48
