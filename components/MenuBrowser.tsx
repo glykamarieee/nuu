@@ -1,22 +1,18 @@
 "use client";
 import Image, { type StaticImageData } from "next/image";
-import { useEffect, useMemo, useState } from "react";
-import { allItems, menu, type FullItem, type Item } from "@/data/menu";
-import { peso } from "@/lib/order";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { allItems, menu, type FullItem } from "@/data/menu";
+import { made } from "@/data/plates";
 import burger from "@/assets/t-burger.jpg";
-import matcha from "@/assets/t-matcha.jpg";
 import mushroom from "@/assets/t-mushroom.jpg";
 import salad from "@/assets/t-salad.jpg";
-import tea from "@/assets/t-tea.jpg";
-import poles from "@/assets/poles.webp";
-import { Glass } from "./Glass";
-import { useOrder } from "./Order";
+import plate from "@/assets/plate.webp";
+import { Buys } from "./Buys";
+import { Closeup } from "./Closeup";
 import { Rise } from "./Rise";
-import { Sample } from "./Sample";
 
-const home = new Map(allItems.map((i) => [i.id, i]));
-
-const photos: Record<string, StaticImageData> = { burger, matcha, mushroom, salad, tea };
+const photos: Record<string, StaticImageData> = { burger, mushroom, salad };
+const onPlate = (i: FullItem) => (i.group === "food" && i.photo ? photos[i.photo] : undefined);
 const isCoffee = (i: FullItem) => i.category === "coffee" || /cafe latte|dirty|java/i.test(i.name);
 const filters: [string, (i: FullItem) => boolean][] = [
   ["Iced", (i) => i.group === "drinks" && i.variants.some((v) => /iced/i.test(v.label))],
@@ -30,26 +26,26 @@ const moods: Record<string, [string, string[]][]> = {
     ["Matcha", ["premium-matcha-latte", "matcha-strawberry-latte", "matcha-mango-latte"]], ["Fruity, no coffee", ["passion-fruit-ade", "mango-yogurt-smoothie", "coco-mango-shake"]]],
 };
 
-function Row({ item, plain }: { item: Item; plain?: boolean }) {
-  const { add } = useOrder();
-  const [did, setDid] = useState(-1);
-  const [shared, setShared] = useState("Share");
-  const buy = (v: number) => { add(item.id, v); setDid(v); setTimeout(() => setDid(-1), 1100); };
-  const share = async () => {
-    const url = `${location.origin}/menu#${item.id}`;
-    try { if (navigator.share) await navigator.share({ title: item.name, url }); else { await navigator.clipboard.writeText(url); setShared("Link copied"); setTimeout(() => setShared("Share"), 2000); } } catch {}
-  };
-  const full = home.get(item.id)!, hot = item.variants.every((v) => !/iced/i.test(v.label));
-  return <li className={`item ${item.photo ? "pictured" : ""}`} id={plain ? undefined : item.id} data-item={item.id}>
-    {item.photo ? <Image src={photos[item.photo]} alt="" sizes="170px" /> : full.group === "drinks" ? <Glass name={item.name} category={full.category} hot={hot} /> : null}
-    <div>
-      <h3>{item.name}{item.isNew && <span className="ml-3 text-clay">New</span>}</h3>{item.desc && <p className="d">{item.desc}</p>}
-      {!plain && <button type="button" className="share" onClick={share} aria-label={`Share ${item.name}`}>{shared}</button>}</div>
-    <div className={`buys ${item.variants.length > 2 ? "many" : ""}`}>{item.variants.map((v, i) => v.dineInOnly || item.soldOut
-      ? <span key={v.label} className="self-center">{v.label} {peso(v.price)}, {item.soldOut ? "sold out" : "dine-in only"}</span>
-      : <button key={v.label} type="button" className={`buy ${did === i ? "did" : ""}`} onClick={() => buy(i)} aria-label={`Add ${item.name}${v.label ? `, ${v.label}` : ""}, ${peso(v.price)}`}>
-          {v.label && <span>{v.label}</span>}{peso(v.price)}<span aria-hidden="true">{did === i ? "Added" : "Add"}</span></button>)}</div>
+type Open = (item: FullItem, e: React.MouseEvent) => void;
+
+/** A dish on its plate, or a drink standing on the shelf. */
+function Card({ item, plain, open, n = 0 }: { item: FullItem; plain?: boolean; open: Open; n?: number }) {
+  const drink = item.group === "drinks", photo = onPlate(item), cup = item.variants.every((v) => !/iced/i.test(v.label));
+  return <li className={`item ${drink ? (cup ? "drink cup" : "drink") : "food"}`} id={plain ? undefined : item.id} style={{ "--n": n % 5 } as React.CSSProperties}>
+    <button type="button" className="look" aria-label={`Look closer at ${item.name}`} onClick={(e) => open(item, e)}>
+      {/* eslint-disable @next/next/no-img-element */}
+      {drink ? <>{!cup && <img src="/glass/v1/empty.webp" alt="" width={320} height={400} loading="lazy" decoding="async" />}<img className="fill" src={`/glass/v1/${item.id}.webp`} alt="" width={320} height={400} loading="lazy" decoding="async" /></>
+        : <><Image className="plate" src={plate} alt="" sizes="(max-width: 760px) 45vw, 300px" />{photo ? <Image className="food-photo" src={photo} alt="" sizes="220px" /> : <span className="words" aria-hidden="true">{(made[item.id] ?? [item.name]).slice(0, 4).map((w) => <span key={w}>{w}</span>)}</span>}</>}
+    </button>
+    <div className="said"><h3>{item.name}{item.isNew && " (new)"}</h3>{item.desc && <p>{item.desc}</p>}</div>
+    <Buys item={item} open={(e) => open(item, e)} />
   </li>;
+}
+/** Food sits on the table, drinks stand on bamboo. */
+function Spread({ items, plain, open }: { items: FullItem[]; plain?: boolean; open: Open }) {
+  const food = items.filter((i) => i.group === "food"), drinks = items.filter((i) => i.group === "drinks");
+  return <>{food.length > 0 && <ul className="plates">{food.map((i, n) => <Card key={i.id} item={i} n={n} plain={plain} open={open} />)}</ul>}
+    {drinks.length > 0 && <ul className="racks">{drinks.map((i, n) => <Card key={i.id} item={i} n={n} plain={plain} open={open} />)}</ul>}</>;
 }
 
 export function MenuBrowser() {
@@ -80,51 +76,60 @@ export function MenuBrowser() {
   const picks = mood && help ? moods[help].find(([n]) => n === mood)![1].map((id) => allItems.find((i) => i.id === id)!) : null;
   const jump = (id: string) => document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
-  const [on, setOn] = useState<Record<string, string>>({ food: menu[0].items[0].id, drinks: "dirty-matcha-latte" });
-  const show = (id?: string) => { const i = id && home.get(id); if (i) setOn((o) => (o[i.group] === id ? o : { ...o, [i.group]: id })); };
+  // plates roll in and glasses fill the first time you reach them
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const eye = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("served"); eye.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+    host.current!.querySelectorAll(".item:not(.served)").forEach((e) => eye.observe(e));
+    return () => eye.disconnect();
+  }, [tab, q, filter, mood, help]);
   const [here, setHere] = useState("");
   useEffect(() => {
-    let raf = 0;
-    const read = () => { raf = 0; let k = ""; document.querySelectorAll<HTMLElement>(".board [role=tabpanel]:not([hidden]) .cat").forEach((c) => { if (!k || c.getBoundingClientRect().top < innerHeight * 0.4) k = c.id.slice(4); }); setHere(k);
-      if (scrollY > 260) { let best = 1e9, id = ""; document.querySelectorAll<HTMLElement>(".board [role=tabpanel]:not([hidden]) .item").forEach((e) => { const r = e.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - innerHeight * 0.48); if (d < best) { best = d; id = e.dataset.item!; } }); if (best < 400) show(id); } };
-    const on = () => { if (!raf) raf = requestAnimationFrame(read); };
-    read(); addEventListener("scroll", on, { passive: true });
-    return () => { removeEventListener("scroll", on); cancelAnimationFrame(raf); };
-  }, [tab]);
+    const eye = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setHere(e.target.id.slice(4)); }), { rootMargin: "-35% 0px -64% 0px" });
+    host.current!.querySelectorAll(".cat").forEach((e) => eye.observe(e));
+    return () => eye.disconnect();
+  }, []);
+  // keep the category you're in visible in the bar
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => { const b = bar.current!, on = b.querySelector<HTMLElement>("[aria-current]"); if (on) b.scrollTo({ left: on.offsetLeft - b.clientWidth / 2 + on.offsetWidth / 2, behavior: "smooth" }); }, [here, tab]);
   useEffect(() => { dispatchEvent(new Event("nuu-tone")); }, [tab]);
-  const cats = menu.filter((c) => c.group === tab), turn = (t: "food" | "drinks") => setTab(t);
 
-  return <div className="board" data-group={tab} data-tone={tab === "drinks" ? "dark" : "light"} onPointerOver={(e) => e.pointerType === "mouse" && show((e.target as HTMLElement).closest<HTMLElement>("[data-item]")?.dataset.item)} onFocus={(e) => show(e.target.closest<HTMLElement>("[data-item]")?.dataset.item)}>
-    <div className="lists"><div className="page-head"><h1><Rise>Menu</Rise></h1><p>18 dishes and 45 drinks. Tap Add to build a pickup order. Pastries are chosen at the counter.</p></div>
-    <div className="wrap menu-page">
-    <div className="no-print finder grid gap-4">
+  const [near, setNear] = useState<{ item: FullItem; from: [number, number] } | null>(null);
+  const open = useCallback<Open>((item, e) => { const r = e.currentTarget.getBoundingClientRect(); setNear({ item, from: [r.left + r.width / 2, r.top + r.height / 2] }); }, []);
+  const move = (by: number) => setNear((o) => { if (!o) return o; const l = allItems.filter((i) => i.group === o.item.group), k = l.findIndex((i) => i.id === o.item.id); return { ...o, item: l[(k + by + l.length) % l.length] }; });
+  const turn = (t: "food" | "drinks") => {
+    setTab(t);
+    const top = host.current!.querySelector<HTMLElement>(".menu-body")!.getBoundingClientRect().top;
+    if (top < 0) scrollTo({ top: scrollY + top - 4, behavior: "instant" });
+  };
+
+  return <div className="board" ref={host} data-group={tab} data-tone={tab === "drinks" ? "dark" : "light"}>
+    <div className="page-head"><h1><Rise>Menu</Rise></h1><p>18 dishes and 45 drinks. Tap a price to add it to a pickup order, or tap a plate or glass to look closer. Pastries are chosen at the counter.</p></div>
+    <div className="no-print finder wrap grid gap-4">
       <div className="field max-w-[440px]"><label htmlFor="find">Find a dish or drink</label><input id="find" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Try: ube, shrimp, matcha" /></div>
       <div className="chips" role="group" aria-label="Filter drinks and prices">{filters.map(([n]) => <button key={n} type="button" className="chip" aria-pressed={filter === n} onClick={() => setFilter(filter === n ? "" : n)}>{n}</button>)}
         <button type="button" className="chip" aria-expanded={help !== null} onClick={() => { setHelp(help === null ? "" : null); setMood(""); }}>Help me choose</button></div>
-      {help !== null && <div className="note grid gap-3" aria-live="polite">
+      {help !== null && <div className="note helper grid gap-3" aria-live="polite">
         <p><b>{!help ? "What are you after?" : !mood ? "What sounds good?" : "Try one of these"}</b></p>
         {!picks && <div className="flex flex-wrap gap-2">{(help ? moods[help].map(([n]) => n) : Object.keys(moods)).map((n) => <button key={n} type="button" className="btn" onClick={() => (help ? setMood(n) : setHelp(n))}>{n}</button>)}</div>}
-        {picks && <ul>{picks.map((i) => <Row key={i.id} item={i} plain />)}</ul>}
+        {picks && <Spread items={picks} plain open={open} />}
         {help && <button type="button" className="link min-h-11 justify-self-start" onClick={() => { setHelp(""); setMood(""); }}>Start again</button>}
       </div>}
     </div>
-    {found ? <section aria-live="polite" className="pt-10"><h2 className="!text-[1.5rem]">{found.length ? `${found.length} ${found.length === 1 ? "match" : "matches"}` : "No matches"}</h2>
+    {found ? <section aria-live="polite" className="pt-10"><div className="wrap"><h2 className="!text-[1.5rem]">{found.length ? `${found.length} ${found.length === 1 ? "match" : "matches"}` : "No matches"}</h2>
       {!found.length && <p className="mt-3">Try a shorter word, or clear the search.</p>}
-      <button type="button" className="link min-h-11" onClick={() => { setQ(""); setFilter(""); }}>Show the full menu</button>
-      <ul className="max-w-[900px]">{found.map((i) => <Row key={i.id} item={i} plain />)}</ul></section> : null}
-    <div hidden={!!found}>
-      <div className="tools grid gap-2">
+      <button type="button" className="link min-h-11" onClick={() => { setQ(""); setFilter(""); }}>Show the full menu</button></div>
+      <Spread items={found} plain open={open} /></section> : null}
+    <div className="menu-body" hidden={!!found}>
+      <div className="tools">
         <div className="switch" role="tablist" aria-label="Menu">{(["food", "drinks"] as const).map((t) => <button key={t} role="tab" type="button" id={`tab-${t}`} aria-controls={`panel-${t}`} aria-selected={tab === t} tabIndex={tab === t ? 0 : -1} className="chip tab"
           onClick={() => turn(t)} onKeyDown={(e) => { if (/Arrow(Left|Right)/.test(e.key)) { const n = t === "food" ? "drinks" : "food"; turn(n); document.getElementById(`tab-${n}`)?.focus(); } }}>{t === "food" ? "Food" : "Drinks"}</button>)}</div>
-        <div className="chips jump" role="group" aria-label="Jump to">{menu.filter((c) => c.group === tab).map((c) => <button key={c.id} type="button" className="link min-h-11 flex-none px-2" onClick={() => jump(c.id)}>{c.name}</button>)}</div>
+        <div className="jump" ref={bar} role="group" aria-label="Jump to">{menu.filter((c) => c.group === tab).map((c) => <button key={c.id} type="button" aria-current={here === c.id ? "true" : undefined} onClick={() => jump(c.id)}>{c.name}</button>)}</div>
       </div>
-      <div className="shelfed"><nav className="stalk no-print" aria-label="Menu sections"><i style={{ backgroundImage: `url(${poles.src})` }} aria-hidden="true" />{cats.map((c) => <button key={c.id} type="button" aria-current={here === c.id ? "true" : undefined} onClick={() => jump(c.id)}>{c.name}</button>)}</nav><div>
       {(["food", "drinks"] as const).map((g) => <div key={g} role="tabpanel" id={`panel-${g}`} aria-labelledby={`tab-${g}`} hidden={tab !== g}>
-        {menu.filter((c) => c.group === g).map((c) => <section className="cat" key={c.id} id={`cat-${c.id}`}><div><h2>{c.name}</h2>{c.note && <p className="mt-2 max-w-[28ch]">{c.note}</p>}</div><ul>{c.items.map((i) => <Row key={i.id} item={i} />)}</ul></section>)}
+        {menu.filter((c) => c.group === g).map((c) => <section className="cat" key={c.id} id={`cat-${c.id}`}><div className="wrap"><h2>{c.name}</h2>{c.note && <p>{c.note}</p>}</div><Spread items={allItems.filter((i) => i.category === c.id)} open={open} /></section>)}
       </div>)}
-      </div></div>
     </div>
-    </div></div>
-    <Sample item={home.get(on[tab])!} />
+    {near && <Closeup item={near.item} photo={onPlate(near.item)} from={near.from} move={move} close={() => setNear(null)} />}
   </div>;
 }

@@ -11,7 +11,8 @@ export function Flow() {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let gone = false, stop = () => {};
-    (async () => {
+    const touch = matchMedia("(pointer: coarse)").matches, shutFor = touch ? 520 : 820;
+    if (!touch) (async () => { // phones already scroll smoothly by themselves
       const { default: Lenis } = await import("lenis");
       if (gone) return;
       const l = new Lenis({ lerp: 0.095, anchors: true, prevent: (n: Element) => !!n.closest("dialog, .chat") });
@@ -29,10 +30,10 @@ export function Flow() {
       e.preventDefault();
       slats.current!.classList.add("shut");
       clearTimeout(timer);
-      timer = window.setTimeout(() => { router.push(u.pathname + u.search + u.hash); timer = window.setTimeout(() => slats.current?.classList.remove("shut"), 4000); }, 820);
+      timer = window.setTimeout(() => { router.push(u.pathname + u.search + u.hash); timer = window.setTimeout(() => slats.current?.classList.remove("shut"), 4000); }, shutFor);
     };
     // back to the start of the walkthrough, behind closed bamboo
-    const home = () => { slats.current!.classList.add("shut"); clearTimeout(timer); timer = window.setTimeout(() => { if (lenis.current) lenis.current.scrollTo(0, { immediate: true, force: true }); else scrollTo(0, 0); timer = window.setTimeout(() => slats.current?.classList.remove("shut"), 260); }, 820); };
+    const home = () => { slats.current!.classList.add("shut"); clearTimeout(timer); timer = window.setTimeout(() => { if (lenis.current) lenis.current.scrollTo(0, { immediate: true, force: true }); else scrollTo(0, 0); timer = window.setTimeout(() => slats.current?.classList.remove("shut"), 260); }, shutFor); };
     addEventListener("nuu-home", home);
     document.addEventListener("click", click, true);
     return () => { gone = true; stop(); clearTimeout(timer); document.removeEventListener("click", click, true); removeEventListener("nuu-home", home); };

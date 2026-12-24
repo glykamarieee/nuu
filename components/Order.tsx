@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { cafe, isConcept } from "@/data/cafe";
 import { pairing } from "@/data/menu";
@@ -45,8 +46,9 @@ export function OrderProvider({ children }: { children: ReactNode }) {
 export function OrderButton({ className, short }: { className?: string; short?: boolean }) {
   const { lines, openPanel } = useOrder();
   const n = count(lines);
-  if (!n) return <Link href="/menu" className={className}>Order</Link>;
-  return <button type="button" className={className} onClick={openPanel} aria-label={`Your order, ${n} ${n === 1 ? "item" : "items"}`}>{short ? "Order" : "Your order"}<span key={n} className="count">{n}</span></button>;
+  const path = usePathname();
+  if (!n && path !== "/menu") return <Link href="/menu" className={className}>Order</Link>;
+  return <button type="button" className={className} onClick={openPanel} aria-label={`Your order, ${n} ${n === 1 ? "item" : "items"}`}>{short || !n ? "Order" : "Your order"}{n > 0 && <span key={n} className="count">{n}</span>}</button>;
 }
 
 function Panel({ lines, setLines, add, close }: { lines: Line[]; setLines: (f: (l: Line[]) => Line[]) => void; add: Ctx["add"]; close: () => void }) {
@@ -84,7 +86,7 @@ function Panel({ lines, setLines, add, close }: { lines: Line[]; setLines: (f: (
       <h2 id="order-title" className="!text-[1.6rem]">Your order</h2>
       <button type="button" className="x" onClick={close}>Close</button>
     </div>
-    {!lines.length ? <div className="mt-8 grid justify-items-start gap-5"><p>Nothing here yet. Add something from the menu.</p><Link href="/menu" className="btn" onClick={close}>See the menu</Link></div> : <>
+    {!lines.length ? <div className="mt-8 grid justify-items-start gap-5"><p>Nothing here yet. Tap a price on the menu to add it.</p><Link href="/menu" className="btn" onClick={close}>See the menu</Link></div> : <>
       <ul className="mt-5 grid gap-5">
         {lines.map((l) => { const i = find(l.id)!, k = key(l); return <li key={k} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
           <div><b>{i.name}</b>{i.variants[l.variant].label && <span className="block">{i.variants[l.variant].label}</span>}</div>

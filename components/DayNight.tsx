@@ -91,7 +91,13 @@ export function DayNight() {
     const stop = scene(el, (p) => show.current(p));
     return () => { gone = true; stop(); paint?.end(); };
   }, []);
+  // a thumb scrolling past must not grab the sun: on touch only a tap or a sideways drag sets the time
+  const finger = useRef<{ x: number; y: number; side: boolean } | null>(null);
+  const down = (e: React.PointerEvent) => { finger.current = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY, side: false }; held.current = !finger.current; };
+  const drag = (e: React.PointerEvent) => { const f = finger.current; if (f && !f.side && Math.abs(e.clientX - f.x) > 8 && Math.abs(e.clientX - f.x) > Math.abs(e.clientY - f.y)) { f.side = held.current = true; pick(); } };
+  const up = (e: React.PointerEvent) => { const f = finger.current; finger.current = null; if (f && !f.side && Math.hypot(e.clientX - f.x, e.clientY - f.y) < 8) pick(); held.current = false; };
   const pick = () => {
+    if (finger.current && !finger.current.side) return;
     const p = (Number(range.current!.value) - OPEN) / (CLOSE - OPEN), el = host.current!;
     if (still()) show.current(p); else scrollTo({ top: el.getBoundingClientRect().top + scrollY + p * (el.offsetHeight - innerHeight), behavior: "instant" });
   };
@@ -105,7 +111,7 @@ export function DayNight() {
       <output ref={time} className="now" aria-live="off">8AM</output>
       <p ref={note} className="say">{notes[0][1]}</p>
       <div className="sky"><i className="disc" aria-hidden="true" /><label><span className="sr-only">Time of day</span>
-        <input ref={range} type="range" min={OPEN} max={CLOSE} step={15} defaultValue={OPEN} onInput={pick} onPointerDown={() => { held.current = true; }} onPointerUp={() => { held.current = false; }} onPointerCancel={() => { held.current = false; }} /></label>
+        <input ref={range} type="range" min={OPEN} max={CLOSE} step={15} defaultValue={OPEN} onInput={pick} onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={() => { finger.current = null; held.current = false; }} /></label>
         <span className="ends" aria-hidden="true"><span>8AM</span><span>12AM</span></span></div>
     </div>
   </div></section>;

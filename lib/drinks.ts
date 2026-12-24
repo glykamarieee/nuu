@@ -15,7 +15,3 @@ export function layers(name: string, category: string): string[] {
   if (category === "tea") return [t ?? "#c98a3d", t ?? "#c98a3d", t ?? "#c98a3d"];
   return [MILK, t ?? "#e8cfa5", t ?? "#e8cfa5"];
 }
-/** A small drawing of the drink, coloured by what's in it. */
-export function Glass({ name, category, hot }: { name: string; category: string; hot?: boolean }) {
-  return <span className={`glass ${hot ? "cup" : ""}`} aria-hidden="true"><span>{layers(name, category).map((c, i) => <i key={i} style={{ background: c }} />)}</span></span>;
-}

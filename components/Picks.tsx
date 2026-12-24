@@ -16,7 +16,7 @@ import { useOrder } from "./Order";
 
 const find = (id: string) => allItems.find((i) => i.id === id)!;
 const tickets: [string, StaticImageData][] = [["mushroom-open-toast", mushroom], ["shrimp-royale-burger", burger], ["seasonal-garden-egg-salad", salad], ["citron-tea", tea]];
-const drinks: [string, number, number][] = [["matcha-strawberry-latte", 23.7, 15], ["dirty-matcha-latte", 48.5, 27], ["matcha-mango-latte", 74.7, 39]];
+const drinks: [string, number, number][] = [["matcha-strawberry-latte", 38.96, 15], ["dirty-matcha-latte", 58.8, 27], ["matcha-mango-latte", 79.76, 39]];
 
 function Ticket({ id, src }: { id: string; src: StaticImageData }) {
   const { add } = useOrder(), [did, setDid] = useState(false), item = find(id);
@@ -37,14 +37,14 @@ export function Picks() {
       raf = seen ? requestAnimationFrame(frame) : 0;
       const r = el.getBoundingClientRect(), p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))), far = travel(), goal = -Math.min(1, p / 0.94) * far, was = x;
       x = Number.isNaN(x) || Math.abs(goal - x) < 0.2 ? goal : x + (goal - x) * 0.13;
-      const speed = Number.isNaN(was) ? 0 : x - was;
-      if (speed) t.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+      const first = Number.isNaN(was), speed = first ? 0 : x - was;
+      if (speed || first) t.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
       for (const h of hung) { // a light pendulum, pushed by the movement of the pole
         if (!speed && Math.abs(h.a) < 0.02 && Math.abs(h.v) < 0.02) continue;
         h.v += -h.a * h.soft - speed * 0.011; h.v *= 0.955; h.a = Math.max(-16, Math.min(16, h.a + h.v));
         h.n.style.transform = `rotate(${h.a.toFixed(2)}deg)`;
       }
-      if (speed) {
+      if (speed || first) {
         const left = pano.offsetLeft + x, inn = 1 - Math.max(0, left) / innerWidth;
         img.style.transform = `translate3d(${(-Math.max(0, left) * 0.16).toFixed(1)}px,-50%,0)`;
         tags.forEach((g, i) => { const o = ramp(inn, 0.5 + i * 0.14, 0.7 + i * 0.14); g.style.opacity = String(o); g.style.setProperty("--grow", String(o)); });
@@ -61,8 +61,18 @@ export function Picks() {
       const p = Math.min(1, Math.max(0, (at - innerWidth / 2) / far)) * 0.94;
       scrollTo({ top: el.getBoundingClientRect().top + scrollY + p * (el.offsetHeight - innerHeight), behavior: "instant" });
     };
+    // a sideways swipe moves the pole too
+    let tx = 0, ty = 0, way = "";
+    const down = (e: TouchEvent) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; way = ""; };
+    const drag = (e: TouchEvent) => {
+      const nx = e.touches[0].clientX, ny = e.touches[0].clientY;
+      if (!way && Math.hypot(nx - tx, ny - ty) > 6) way = Math.abs(nx - tx) > Math.abs(ny - ty) ? "side" : "page";
+      if (way !== "side") return;
+      scrollBy({ top: ((tx - nx) * 1.25 * 0.94 * (el.offsetHeight - innerHeight)) / travel(), behavior: "instant" }); tx = nx;
+    };
+    stage.addEventListener("touchstart", down, { passive: true }); stage.addEventListener("touchmove", drag, { passive: true });
     el.classList.add("live"); eye.observe(el); el.addEventListener("focusin", focus);
-    return () => { seen = false; eye.disconnect(); cancelAnimationFrame(raf); el.removeEventListener("focusin", focus); };
+    return () => { seen = false; stage.removeEventListener("touchstart", down); stage.removeEventListener("touchmove", drag); eye.disconnect(); cancelAnimationFrame(raf); el.removeEventListener("focusin", focus); };
   }, []);
   return <section className="pass" id="picks" ref={host} data-tone="light"><div className="stage"><div className="track" ref={track}>
     <div className="line"><div className="pole" aria-hidden="true"><i style={{ backgroundImage: `url(${poles.src})` }} /></div>

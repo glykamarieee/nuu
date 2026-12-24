@@ -26,7 +26,7 @@ export function BottomBar() {
   const path = usePathname();
   return <nav className="bottom on-dark" aria-label="Quick actions">
     {path === "/" ? <button type="button" onClick={walkAgain}><Icon name="home" />Home</button> : <Link href="/"><Icon name="home" />Home</Link>}
-    <Link href="/menu"><Icon name="menu" />Menu</Link><span className="slot"><Icon name="bag" /><OrderButton className="go" short /></span>
+    {path === "/menu" ? <button type="button" onClick={() => scrollTo({ top: 0, behavior: "smooth" })}><Icon name="menu" />Menu</button> : <Link href="/menu"><Icon name="menu" />Menu</Link>}<span className="slot"><Icon name="bag" /><OrderButton className="go" short /></span>
     <a href={cafe.directions} target="_blank" rel="noopener"><Icon name="pin" />Map</a><button type="button" onClick={() => dispatchEvent(new Event("nuu-chat"))}><Icon name="chat" />Ask us</button></nav>;
 }
 export function OpenStatus() {

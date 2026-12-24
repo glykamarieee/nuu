@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import pins from "@/data/pins.json";
-import { ramp } from "@/lib/scene";
+import { ramp, still } from "@/lib/scene";
 import { around, loadOrder, WALK } from "@/lib/walk";
 
 const KEEP = 16; // decoded frames held in memory
@@ -15,14 +15,15 @@ const ZOOM = 0.011; // how much bigger the view gets from one frame to the next
 export function Walk() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const net = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || net?.saveData) return;
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    // fewer pictures on slow or metered data; a handful of soft fades for people who ask for less motion
+    const gentle = still(), step = gentle ? 12 : net?.saveData || /2g|3g/.test(net?.effectiveType ?? "") ? 4 : 1;
     const canvas = ref.current!, host = canvas.closest<HTMLElement>(".walk")!, g = canvas.getContext("2d", { alpha: false });
     if (!g) return;
     const small = innerWidth < 761, { dir, count } = small ? WALK.tall : WALK.wide;
     const labels = [...host.querySelectorAll<HTMLElement>(".pin")].map((el) => ({ el, at: (small ? pins.tall : pins.wide)[el.dataset.pin as "tray"] as Pin, from: Number(el.dataset.from), to: Number(el.dataset.to) }));
-    const view = canvas.parentElement!, title = host.querySelector<HTMLElement>(".open")!, after = host.querySelector<HTMLElement>(".after")!, spots = [...host.querySelectorAll<HTMLElement>(".spot")], calm = host.querySelector<HTMLElement>(".calm")!;
-    let tone = "", shown = -1;
+    const stage = host.querySelector<HTMLElement>(".stage")!, posters = host.querySelectorAll<HTMLElement>(".poster"), view = canvas.parentElement!, title = host.querySelector<HTMLElement>(".open")!, after = host.querySelector<HTMLElement>(".after")!, spots = [...host.querySelectorAll<HTMLElement>(".spot")], calm = host.querySelector<HTMLElement>(".calm")!;
+    let tone = "", shown = -1, moving = false;
     const files = new Map<number, Blob>(), ready = new Map<number, ImageBitmap>(), busy = new Set<number>(), quit = new AbortController();
     let raf = 0, p = -1, mx = 0, my = 0, tx = 0, ty = 0, seen = true, last = "", gone = false;
 
@@ -43,7 +44,7 @@ export function Walk() {
     };
     // at the end the view leans in over the table and the things on it name themselves
     const settle = (v: number) => {
-      const lean = 1 + ramp(v, END, 1) * 0.05, open = 1 - ramp(v, 0.015, 0.075);
+      const lean = 1 + (gentle ? 0 : ramp(v, END, 1) * 0.05), open = 1 - ramp(v, 0.015, 0.075);
       view.style.transform = lean > 1 ? `scale(${lean.toFixed(4)})` : "";
       title.style.opacity = String(open); title.style.visibility = open < 0.02 ? "hidden" : "visible";
       title.style.transform = `translate3d(0,${(1 - open) * -30}px,0)`;
@@ -71,28 +72,33 @@ export function Walk() {
     };
     const frame = () => {
       raf = seen ? requestAnimationFrame(frame) : 0;
-      const r = host.getBoundingClientRect(), all = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
-      const goal = Math.round(Math.min(1, all / END) * (count - 1)) / (count - 1); // rest on a whole frame, never between two
-      settle(shown = shown < 0 || Math.abs(all - shown) < 0.0003 ? all : shown + (all - shown) * 0.14);
+      const r = host.getBoundingClientRect(), all = Math.min(1, Math.max(0, -r.top / (r.height - stage.offsetHeight)));
+      const rest = gentle ? step : 1, goal = Math.min(count - 1, Math.round((Math.min(1, all / END) * (count - 1)) / rest) * rest) / (count - 1); // rest on a whole frame, never between two
+      const was = shown;
+      shown = shown < 0 || Math.abs(all - shown) < 0.0003 ? all : shown + (all - shown) * 0.14;
+      if (shown !== was || Math.abs(tx - mx) + Math.abs(ty - my) > 0.002 || last === "") settle(shown);
+      // the still picture moves with you until the first frames arrive
+      if (!moving && !gentle) posters.forEach((e) => { e.style.transform = `scale(${(1 + shown * 0.5).toFixed(3)})`; });
       p = p < 0 ? goal : Math.abs(goal - p) < 0.0002 ? goal : p + (goal - p) * 0.16; mx += (tx - mx) * 0.06; my += (ty - my) * 0.06;
       const at = p * (count - 1), key = `${at.toFixed(3)} ${mx.toFixed(3)} ${my.toFixed(3)}`;
       const [wantA, wantB] = around(at, (i) => files.has(i), count);
       [wantA, wantB].forEach((i) => i >= 0 && decode(i));
       for (let i = 1; i < 6; i++) { decode(Math.floor(at) + i); decode(Math.floor(at) - i); }
       label(at);
-      if (key === last) return;
+      if (key === last || !files.size) return;
       const [a, b] = around(at, (i) => ready.has(i), count);
       if (a < 0) return;
       last = key;
       const f = b < 0 ? 0 : (at - a) / (b - a), mix = Math.min(1, Math.max(0, (f - 0.3) / 0.4)), gap = b < 0 ? 0 : b - a;
-      paint(ready.get(a)!, 1 + f * gap * ZOOM, 1);
-      if (b >= 0 && mix > 0) paint(ready.get(b)!, 1 - (1 - f) * gap * ZOOM * 0.6, mix);
-      canvas.classList.add("on");
+      const zoom = gentle ? 0 : ZOOM;
+      paint(ready.get(a)!, 1 + f * gap * zoom, 1);
+      if (b >= 0 && mix > 0) paint(ready.get(b)!, 1 - (1 - f) * gap * zoom * 0.6, mix);
+      if (!moving) { moving = true; canvas.classList.add("on"); }
       trim(at);
     };
-    const size = () => { const d = Math.min(devicePixelRatio, 1.6); canvas.width = Math.round(canvas.clientWidth * d); canvas.height = Math.round(canvas.clientHeight * d); last = ""; };
+    const size = () => { const d = Math.min(devicePixelRatio, small ? 1.5 : 1.6); canvas.width = Math.round(canvas.clientWidth * d); canvas.height = Math.round(canvas.clientHeight * d); last = ""; };
     const load = async () => {
-      const queue = loadOrder(count);
+      const queue = loadOrder(count).filter((i) => i % step === 0 || i === count - 1);
       await Promise.all(Array.from({ length: 6 }, async () => {
         for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
           try { const r = await fetch(`${dir}/${String(i).padStart(3, "0")}.webp`, { signal: quit.signal }); if (r.ok) files.set(i, await r.blob()); } catch { if (gone) return; }
@@ -101,10 +107,13 @@ export function Walk() {
     };
     const move = (e: PointerEvent) => { if (e.pointerType === "mouse") { tx = (e.clientX / innerWidth) * 2 - 1; ty = (e.clientY / innerHeight) * 2 - 1; } };
     const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !raf) raf = requestAnimationFrame(frame); });
-    const ro = new ResizeObserver(size), start = () => { size(); ro.observe(canvas); eye.observe(host); void load(); };
+    const ro = new ResizeObserver(size), start = () => { if (began) return; began = true; void load(); };
     addEventListener("pointermove", move, { passive: true });
+    let began = false;
+    size(); ro.observe(canvas); eye.observe(host); // scrolling works straight away, the pictures follow
     if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
-    return () => { gone = true; seen = false; quit.abort(); cancelAnimationFrame(raf); ro.disconnect(); eye.disconnect(); removeEventListener("pointermove", move); removeEventListener("load", start); ready.forEach((b) => b.close()); };
+    const late = setTimeout(start, 2500);
+    return () => { gone = true; clearTimeout(late); seen = false; quit.abort(); cancelAnimationFrame(raf); ro.disconnect(); eye.disconnect(); removeEventListener("pointermove", move); removeEventListener("load", start); ready.forEach((b) => b.close()); };
   }, []);
   return <canvas ref={ref} aria-hidden="true" />;
 }
