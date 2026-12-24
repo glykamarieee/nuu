@@ -184,7 +184,7 @@
   .pin-link { --up: 9svh; opacity: 1; --grow: 1; } .pin-link b { font-weight: 400; margin-left: 12px; opacity: .75; }
   .pin-link:first-of-type { --up: 5svh; }
   .bar-text { position: absolute; left: var(--pad); bottom: 100px; color: #fff; display: grid; gap: 18px; justify-items: start; }
-  @media (max-width: 760px) { .pass.live { height: 420vh; } .pass .stage { touch-action: pan-y; } .pano { width: 150svh; } .pano .set { width: 209.2svh; margin-left: -41.8svh; } .bar-text { left: 24px; bottom: auto; top: 40px; } .live .bar-text { left: auto; right: 24px; justify-items: end; text-align: right; } .ticket { width: 250px; } .pin-link { --up: 6svh; } .pin-link:nth-of-type(3) span { left: auto; right: -70px; border-radius: 22px; } }
+  @media (max-width: 760px) { .pass.live { height: 420vh; } .pano { width: 150svh; } .pano .set { width: 209.2svh; margin-left: -41.8svh; } .bar-text { left: 24px; bottom: auto; top: 40px; } .live .bar-text { left: auto; right: 24px; justify-items: end; text-align: right; } .ticket { width: 250px; } .pin-link { --up: 6svh; } .pin-link:nth-of-type(3) span { left: auto; right: -70px; border-radius: 22px; } }
 
   /* find us: the map opens out from the pin */
   .find .stage { position: relative; min-height: min(86vh, 780px); display: flex; align-items: center; padding: 40px var(--pad); overflow: hidden; }
@@ -242,6 +242,23 @@
   .cover { display: none; } .live .cover { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4px; box-shadow: 0 -8px 26px -6px #0009, 0 30px 50px -20px #000c; will-change: transform; }
   @media (max-width: 760px) { .folder .stage { grid-template-columns: 1fr; } .folder.live .stage { grid-template-rows: auto 1fr; padding: 88px var(--pad) var(--bar); gap: 0; } .words p { font-size: .9375rem; } .deck { --w: min(33vw, 21svh); } .live .deck { margin-top: calc(var(--w) * 1.12); align-self: start; } .leaf { padding: 7px 7px 10px; } .leaf b { font-size: 1rem; } .leaf > span:last-child { display: none; } }
 
+  /* phones: everything scrolls normally. Only the walkthrough is held, and only briefly. */
+  .strip, .reel { display: contents; }
+  @media (max-width: 760px) {
+    .walk { height: 270vh; }
+    .daynight { height: auto; } .daynight .stage { position: static; height: auto; padding-block: 76px 40px; }
+    .pass .stage { overflow: visible; } .track { display: block; width: auto; height: auto; min-height: 0; }
+    .strip, .reel, .folder .deck { display: block; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .strip { scroll-snap-type: x proximity; scroll-padding-left: 24px; padding-bottom: 56px; } .line { width: max-content; padding: 0 24px 0 var(--pad); } .line .pole { top: 34px; } .line ul { padding-top: 22px; gap: 22px; } .ticket { scroll-snap-align: start; will-change: auto; }
+    .intro { width: 56vw; margin: 116px 26px 0 0; }
+    .pano { width: auto; height: auto; display: flex; flex-direction: column-reverse; background: #46502a; } .pano .set { position: relative; top: 0; transform: none; width: 134svh; margin-left: -27svh; } .reel { overflow-y: hidden; }
+    .bar-text, .live .bar-text { position: static; padding: 44px var(--pad) 26px; justify-items: start; text-align: left; } .pin-link { --up: 3svh; } .pin-link:first-of-type { --up: 4px; }
+    .growing { height: auto; } .growing .stage { position: static; height: auto; display: flex; flex-direction: column; align-items: stretch; gap: 26px; padding: 112px var(--pad) 70px; } .growing .stage > div:first-child { display: contents; } .growing .column { order: 1; width: 100%; max-height: none; align-self: center; } .steps { order: 2; max-width: none; margin: 0; } .rising .column canvas { display: block; } .rising .column img { visibility: hidden; }
+    .seats .plan { display: none; } .seats .eye { height: 58svh; display: none; } .seats .eye.on { display: block; animation: look .7s var(--soft); } @keyframes look { from { clip-path: circle(12% at 50% 60%); } to { clip-path: circle(100% at 50% 60%); } }
+    .seats .stage { display: flex; flex-direction: column; } .above { order: -1; padding: 64px var(--pad) 22px; } .spots { grid-template-columns: 1fr; } .spots button { padding: 16px var(--pad); min-height: 60px; } .spots b { font-size: 1.15rem; } .spots span { display: none; } .spots [aria-pressed=true] { background: #ffffff14; } .spots [aria-pressed=true] span { display: block; } .spots [aria-pressed=true]::after { transform: none; }
+    .folder .stage { padding: 72px var(--pad); gap: 34px; } .folder .deck { --w: 66vw; display: flex; gap: 14px; justify-self: stretch; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad) 26px; scroll-snap-type: x proximity; scroll-padding-left: var(--pad); } .leaf { flex: none; scroll-snap-align: start; padding: 10px 10px 14px; } .leaf b { font-size: 1.2rem; } .leaf > span:last-child { display: block; }
+  }
+
   /* visit: the cafe at this hour, and a postcard */
   .rightnow .top { display: flex; } .rightnow b { font-weight: 700; }
   .window { position: relative; margin-top: 30px; height: min(56svh, 600px); overflow: hidden; } .window img { object-fit: cover; object-position: 50% 62%; }
@@ -294,7 +311,7 @@
   .plates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 300px)); justify-content: center; gap: clamp(34px, 4vw, 60px) clamp(16px, 2.6vw, 44px); padding: 30px var(--pad) 0; }
   .food .look { width: min(100%, 270px); aspect-ratio: 1; border-radius: 50%; } .food .plate { width: 100%; height: 100%; filter: drop-shadow(0 18px 14px #3a200e73); transition: transform .9s var(--soft); }
   .food-photo { position: absolute; inset: 15%; width: 70%; height: 70%; object-fit: cover; border-radius: 50%; transition: transform .9s var(--soft); }
-  .words { position: absolute; inset: 14%; display: grid; align-content: center; gap: .1em; font: 400 1.16rem/1.12 var(--font-display); text-transform: uppercase; color: #6d3a19; } .words span:first-child { font-size: 1.34em; color: #3d2010; }
+  .lettered { position: absolute; inset: 14%; display: grid; align-content: center; gap: .1em; font: 400 1.16rem/1.12 var(--font-display); text-transform: uppercase; color: #6d3a19; } .lettered span:first-child { font-size: 1.34em; color: #3d2010; }
   .food .said { margin-top: 16px; flex: 1; max-width: 270px; } .food .buys { margin-top: 14px; }
   @media (hover: hover) { .food .look:hover .plate { transform: rotate(24deg) scale(1.03); } .food .look:hover .food-photo { transform: rotate(9deg) scale(1.05); } }
 
@@ -312,7 +329,7 @@
   }
   @media (max-width: 760px) {
     .tools { padding-inline: 14px; gap: 8px; } .chip.tab { padding-inline: 16px !important; } .cat { scroll-margin-top: 50px; }
-    .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 14px; gap: 34px 12px; } .words { font-size: .8125rem; inset: 12%; } .words span:nth-child(4) { display: none; } .said p { font-size: .875rem; }
+    .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 14px; gap: 34px 12px; } .lettered { font-size: .8125rem; inset: 12%; } .lettered span:nth-child(4) { display: none; } .said p { font-size: .875rem; }
     .racks { --row: 460px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 8px; } .drink .said p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .drink .said { padding: 0 4px; } .drink .buys { gap: 6px; padding: 0 0 22px; } .drink .buy { padding-inline: 11px; font-size: .875rem; gap: 6px; } .drink .buy svg { display: none; }
     .js .item.food .look { transform: translate3d(30vw, 0, 0) rotate(120deg); }
   }

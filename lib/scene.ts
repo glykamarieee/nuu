@@ -15,3 +15,6 @@ export function scene(el: HTMLElement, draw: (p: number) => void, ease = 0.14) {
 /** 0 before a, 1 after b, smooth in between. */
 export const ramp = (p: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (p - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const phone = () => innerWidth < 761;
+/** Phones scroll normally: only the walkthrough is held in place there. */
+export const flat = () => still() || phone();

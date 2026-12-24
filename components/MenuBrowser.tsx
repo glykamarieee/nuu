@@ -35,7 +35,7 @@ function Card({ item, plain, open, n = 0 }: { item: FullItem; plain?: boolean; o
     <button type="button" className="look" aria-label={`Look closer at ${item.name}`} onClick={(e) => open(item, e)}>
       {/* eslint-disable @next/next/no-img-element */}
       {drink ? <>{!cup && <img src="/glass/v1/empty.webp" alt="" width={320} height={400} loading="lazy" decoding="async" />}<img className="fill" src={`/glass/v1/${item.id}.webp`} alt="" width={320} height={400} loading="lazy" decoding="async" /></>
-        : <><Image className="plate" src={plate} alt="" sizes="(max-width: 760px) 45vw, 300px" />{photo ? <Image className="food-photo" src={photo} alt="" sizes="220px" /> : <span className="words" aria-hidden="true">{(made[item.id] ?? [item.name]).slice(0, 4).map((w) => <span key={w}>{w}</span>)}</span>}</>}
+        : <><Image className="plate" src={plate} alt="" sizes="(max-width: 760px) 45vw, 300px" />{photo ? <Image className="food-photo" src={photo} alt="" sizes="220px" /> : <span className="lettered" aria-hidden="true">{(made[item.id] ?? [item.name]).slice(0, 4).map((w) => <span key={w}>{w}</span>)}</span>}</>}
     </button>
     <div className="said"><h3>{item.name}{item.isNew && " (new)"}</h3>{item.desc && <p>{item.desc}</p>}</div>
     <Buys item={item} open={(e) => open(item, e)} />

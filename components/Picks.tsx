@@ -11,7 +11,7 @@ import salad from "@/assets/t-salad.jpg";
 import tea from "@/assets/t-tea.jpg";
 import { allItems } from "@/data/menu";
 import { peso } from "@/lib/order";
-import { ramp, still } from "@/lib/scene";
+import { flat, ramp } from "@/lib/scene";
 import { useOrder } from "./Order";
 
 const find = (id: string) => allItems.find((i) => i.id === id)!;
@@ -29,7 +29,7 @@ function Ticket({ id, src }: { id: string; src: StaticImageData }) {
 export function Picks() {
   const host = useRef<HTMLElement>(null), track = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (still()) return;
+    if (flat()) return;
     const el = host.current!, t = track.current!, stage = t.parentElement!, hung = [...t.querySelectorAll<HTMLElement>(".ticket")].map((n, i) => ({ n, a: 0, v: 0, soft: 0.02 + i * 0.0025 })), pano = t.querySelector<HTMLElement>(".pano")!, img = pano.querySelector<HTMLElement>(".set")!, tags = [...pano.querySelectorAll<HTMLElement>(".pin-link")];
     let raf = 0, seen = false, x = NaN, tone = "";
     const travel = () => t.scrollWidth - innerWidth;
@@ -61,25 +61,15 @@ export function Picks() {
       const p = Math.min(1, Math.max(0, (at - innerWidth / 2) / far)) * 0.94;
       scrollTo({ top: el.getBoundingClientRect().top + scrollY + p * (el.offsetHeight - innerHeight), behavior: "instant" });
     };
-    // a sideways swipe moves the pole too
-    let tx = 0, ty = 0, way = "";
-    const down = (e: TouchEvent) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; way = ""; };
-    const drag = (e: TouchEvent) => {
-      const nx = e.touches[0].clientX, ny = e.touches[0].clientY;
-      if (!way && Math.hypot(nx - tx, ny - ty) > 6) way = Math.abs(nx - tx) > Math.abs(ny - ty) ? "side" : "page";
-      if (way !== "side") return;
-      scrollBy({ top: ((tx - nx) * 1.25 * 0.94 * (el.offsetHeight - innerHeight)) / travel(), behavior: "instant" }); tx = nx;
-    };
-    stage.addEventListener("touchstart", down, { passive: true }); stage.addEventListener("touchmove", drag, { passive: true });
     el.classList.add("live"); eye.observe(el); el.addEventListener("focusin", focus);
-    return () => { seen = false; stage.removeEventListener("touchstart", down); stage.removeEventListener("touchmove", drag); eye.disconnect(); cancelAnimationFrame(raf); el.removeEventListener("focusin", focus); };
+    return () => { seen = false; eye.disconnect(); cancelAnimationFrame(raf); el.removeEventListener("focusin", focus); };
   }, []);
   return <section className="pass" id="picks" ref={host} data-tone="light"><div className="stage"><div className="track" ref={track}>
-    <div className="line"><div className="pole" aria-hidden="true"><i style={{ backgroundImage: `url(${poles.src})` }} /></div>
+    <div className="strip"><div className="line"><div className="pole" aria-hidden="true"><i style={{ backgroundImage: `url(${poles.src})` }} /></div>
       <div className="intro"><h2>From the kitchen</h2><p>Four to start with. Add one to your order, or keep going to the bar.</p></div>
-      <ul>{tickets.map(([id, src]) => <Ticket key={id} id={id} src={src} />)}</ul></div>
-    <div className="pano on-dark"><div className="set"><Image src={glasses} alt="Three iced matcha drinks in NÚU glasses: strawberry, dirty matcha and mango" sizes="(max-width: 760px) 170vh, 110vw" />
-      {drinks.map(([id, x, y]) => <Link key={id} href={`/menu#${id}`} className="pin-link" style={{ left: `${x}%`, top: `${y}%` }}><span>{find(id).name} <b>{peso(find(id).variants[0].price)}</b></span></Link>)}</div>
+      <ul>{tickets.map(([id, src]) => <Ticket key={id} id={id} src={src} />)}</ul></div></div>
+    <div className="pano on-dark"><div className="reel"><div className="set"><Image src={glasses} alt="Three iced matcha drinks in NÚU glasses: strawberry, dirty matcha and mango" sizes="(max-width: 760px) 170vh, 110vw" />
+      {drinks.map(([id, x, y]) => <Link key={id} href={`/menu#${id}`} className="pin-link" style={{ left: `${x}%`, top: `${y}%` }}><span>{find(id).name} <b>{peso(find(id).variants[0].price)}</b></span></Link>)}</div></div>
       <div className="bar-text"><h2>And from the bar</h2><Link className="btn light" href="/menu">See all 18 dishes and 45 drinks</Link></div></div>
   </div></div></section>;
 }

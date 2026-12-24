@@ -6,7 +6,7 @@ import brunch from "@/assets/brunch.jpg";
 import bakery from "@/assets/cromboloni.jpg";
 import logo from "@/assets/logo.jpg";
 import bar from "@/assets/matcha-1.jpg";
-import { ramp, scene, still } from "@/lib/scene";
+import { flat, ramp, scene } from "@/lib/scene";
 
 const cards: [string, string, StaticImageData, string, string][] = [
   ["The counter", "Pastries, all day", bakery, "Chocolate cromboloni with almonds and pistachio", "/#tray"],
@@ -17,7 +17,7 @@ const cards: [string, string, StaticImageData, string, string][] = [
 export function Folder() {
   const host = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (still()) return;
+    if (flat()) return;
     const el = host.current!, all = [...el.querySelectorAll<HTMLElement>(".leaf")], cover = el.querySelector<HTMLElement>(".cover")!;
     el.classList.add("live");
     return scene(el, (p) => {
@@ -32,7 +32,7 @@ export function Folder() {
     <div className="words"><h2>Bakery first, brunch after</h2><p>The pastry counter runs through the middle of the room, so whatever is fresh is the first thing you walk past. Past it there&apos;s coffee, matcha and brunch, until midnight.</p>
       <div className="btns"><Link className="btn light" href="/menu">See the menu</Link><Link className="btn quiet" href="/visit">Plan a visit</Link></div></div>
     <div className="deck"><div className="back" aria-hidden="true" />
-      {cards.map(([n, d, src, alt, to]) => <Link className="leaf" key={n} href={to}><span className="pic"><Image src={src} alt={alt} fill sizes="(max-width: 760px) 50vw, 340px" /></span><b>{n}</b><span>{d}</span></Link>)}
+      {cards.map(([n, d, src, alt, to]) => <Link className="leaf" key={n} href={to}><span className="pic"><Image src={src} alt={alt} fill sizes="(max-width: 760px) 66vw, 340px" /></span><b>{n}</b><span>{d}</span></Link>)}
       <Image className="cover" src={logo} alt="NÚU logo pressed into brown leather" sizes="(max-width: 760px) 70vw, 440px" /></div>
   </div></section>;
 }

@@ -4,7 +4,7 @@ import pins from "@/data/pins.json";
 import { ramp, still } from "@/lib/scene";
 import { around, loadOrder, WALK } from "@/lib/walk";
 
-const KEEP = 16; // decoded frames held in memory
+const KEEP = 14; // decoded frames held in memory
 const END = 0.84; // the walk is over here; after it you are at the table
 // things on the table you can tap: where they are in the last frame, wide and tall
 const SPOTS = { cup: [[0.41, 0.49], [0.23, 0.49]], bread: [[0.545, 0.425], [0.63, 0.425]], chair: [[0.77, 0.72], [0.42, 0.378]] } as const;
@@ -60,9 +60,9 @@ export function Walk() {
     };
     // captions stay fixed to the things they name
     const label = (at: number) => {
-      const i = Math.floor(at), f = at - i, W = canvas.clientWidth, H = canvas.clientHeight, s = Math.max(W / (small ? 720 : 1600), H / (small ? 1280 : 900)) * 1.035, w = (small ? 720 : 1600) * s, h = (small ? 1280 : 900) * s;
+      const all = (small ? pins.tall : pins.wide).tray.length, on = (at / (count - 1)) * (all - 1), i = Math.floor(on), f = on - i, W = canvas.clientWidth, H = canvas.clientHeight, s = Math.max(W / (small ? 720 : 1600), H / (small ? 1280 : 900)) * 1.035, w = (small ? 720 : 1600) * s, h = (small ? 1280 : 900) * s;
       for (const l of labels) {
-        const a = l.at[i], b = l.at[Math.min(i + 1, count - 1)] ?? a, n = at / (count - 1), o = a ? ramp(n, l.from, l.from + 0.035) * (1 - ramp(n, l.to - 0.035, l.to)) : 0;
+        const a = l.at[i], b = l.at[Math.min(i + 1, all - 1)] ?? a, n = at / (count - 1), o = a ? ramp(n, l.from, l.from + 0.035) * (1 - ramp(n, l.to - 0.035, l.to)) : 0;
         l.el.style.opacity = String(o);
         if (!a || !b || !o) continue;
         const x = (W - w) / 2 + (a[0] + (b[0] - a[0]) * f) * w - mx * W * 0.012, y = (H - h) / 2 + (a[1] + (b[1] - a[1]) * f) * h - my * H * 0.01;
@@ -83,14 +83,14 @@ export function Walk() {
       const at = p * (count - 1), key = `${at.toFixed(3)} ${mx.toFixed(3)} ${my.toFixed(3)}`;
       const [wantA, wantB] = around(at, (i) => files.has(i), count);
       [wantA, wantB].forEach((i) => i >= 0 && decode(i));
-      for (let i = 1; i < 6; i++) { decode(Math.floor(at) + i); decode(Math.floor(at) - i); }
+      for (let i = 1; i < (small ? 4 : 6); i++) { decode(Math.floor(at) + i); decode(Math.floor(at) - i); }
       label(at);
       if (key === last || !files.size) return;
       const [a, b] = around(at, (i) => ready.has(i), count);
       if (a < 0) return;
       last = key;
       const f = b < 0 ? 0 : (at - a) / (b - a), mix = Math.min(1, Math.max(0, (f - 0.3) / 0.4)), gap = b < 0 ? 0 : b - a;
-      const zoom = gentle ? 0 : ZOOM;
+      const zoom = gentle ? 0 : small ? ZOOM * 2 : ZOOM;
       paint(ready.get(a)!, 1 + f * gap * zoom, 1);
       if (b >= 0 && mix > 0) paint(ready.get(b)!, 1 - (1 - f) * gap * zoom * 0.6, mix);
       if (!moving) { moving = true; canvas.classList.add("on"); }
@@ -111,8 +111,9 @@ export function Walk() {
     addEventListener("pointermove", move, { passive: true });
     let began = false;
     size(); ro.observe(canvas); eye.observe(host); // scrolling works straight away, the pictures follow
-    if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
-    const late = setTimeout(start, 2500);
+    const poster = [...posters].find((e) => e.offsetWidth) as HTMLImageElement | undefined;
+    if (document.readyState === "complete" || poster?.complete) start(); else { poster?.addEventListener("load", start, { once: true }); addEventListener("load", start, { once: true }); }
+    const late = setTimeout(start, 1500);
     return () => { gone = true; clearTimeout(late); seen = false; quit.abort(); cancelAnimationFrame(raf); ro.disconnect(); eye.disconnect(); removeEventListener("pointermove", move); removeEventListener("load", start); ready.forEach((b) => b.close()); };
   }, []);
   return <canvas ref={ref} aria-hidden="true" />;

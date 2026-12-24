@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useRef } from "react";
 import day from "@/assets/day.jpg";
+import daySmall from "@/assets/day-small.jpg";
+import nightSmall from "@/assets/night-small.jpg";
 import night from "@/assets/night.jpg";
 import { clock } from "@/lib/hours";
-import { ramp, scene, still } from "@/lib/scene";
+import { flat, phone, ramp, scene, still } from "@/lib/scene";
 
 const OPEN = 480, CLOSE = 1440;
 const notes: [number, string][] = [
@@ -60,7 +62,7 @@ const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(
 
 /** The same view of the cafe from morning to midnight. Scrolling, or moving the sun, sets the time. */
 export function DayNight() {
-  const host = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), time = useRef<HTMLOutputElement>(null), note = useRef<HTMLParagraphElement>(null), range = useRef<HTMLInputElement>(null), held = useRef(false), show = useRef<(p: number) => void>(() => {});
+  const host = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), time = useRef<HTMLOutputElement>(null), note = useRef<HTMLParagraphElement>(null), range = useRef<HTMLInputElement>(null), held = useRef(false), mine = useRef(false), show = useRef<(p: number) => void>(() => {});
   useEffect(() => {
     const el = host.current!, dark = el.querySelector<HTMLImageElement>(".after-dark")!, both = [...el.querySelectorAll<HTMLImageElement>(".pane img")], disc = el.querySelector<HTMLElement>(".disc")!;
     let paint: ReturnType<typeof painter> = null, at = 0, tone = "", gone = false;
@@ -72,16 +74,23 @@ export function DayNight() {
       if (note.current!.textContent !== n) note.current!.textContent = n;
       range.current!.setAttribute("aria-valuetext", c);
       if (!held.current) range.current!.value = String(m);
-      const bg = p < 0.545 ? mix([236, 235, 230], [204, 150, 112], ramp(p, 0.4, 0.545)) : mix([204, 150, 112], [36, 27, 21], ramp(p, 0.545, 0.585));
-      el.style.backgroundColor = `rgb(${bg})`; el.classList.toggle("late", late);
+      if (!phone()) { const bg = p < 0.545 ? mix([236, 235, 230], [204, 150, 112], ramp(p, 0.4, 0.545)) : mix([204, 150, 112], [36, 27, 21], ramp(p, 0.545, 0.585));
+      el.style.backgroundColor = `rgb(${bg})`; el.classList.toggle("late", late); }
       // the sun crosses the sky, sets, and the moon follows
       const sun = p < 0.555, k = sun ? p / 0.555 : (p - 0.555) / 0.445, y = 14 + Math.sin(k * Math.PI * (sun ? 1 : 0.7)) * 44;
       disc.style.left = `calc(${(p * 100).toFixed(2)}% + ${(4.5 - p * 9).toFixed(1)}px)`; disc.style.transform = `translate(-50%,${(-y).toFixed(1)}px)`; disc.classList.toggle("moon", !sun);
-      const now = late ? "dark" : "light";
+      const now = late && !phone() ? "dark" : "light";
       if (now !== tone) { tone = el.dataset.tone = now; dispatchEvent(new Event("nuu-tone")); }
     };
     show.current(0);
     if (still()) return;
+    if (phone()) { // the light changes as the picture passes, until you set the time yourself
+      let raf = 0;
+      const read = () => { raf = 0; if (mine.current) return; const r = el.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) show.current(Math.min(1, Math.max(0, (innerHeight * 0.3 - r.top) / (r.height * 0.8)))); };
+      const on = () => { if (!raf) raf = requestAnimationFrame(read); };
+      addEventListener("scroll", on, { passive: true });
+      return () => { gone = true; removeEventListener("scroll", on); cancelAnimationFrame(raf); };
+    }
     void Promise.all(both.map((i) => { i.loading = "eager"; return i.decode(); })).then(() => {
       if (gone) return;
       const c = canvas.current!; c.width = Math.min(1500, Math.round(c.clientWidth * Math.min(devicePixelRatio, 1.6))); c.height = Math.round(c.width * 0.924);
@@ -99,12 +108,12 @@ export function DayNight() {
   const pick = () => {
     if (finger.current && !finger.current.side) return;
     const p = (Number(range.current!.value) - OPEN) / (CLOSE - OPEN), el = host.current!;
-    if (still()) show.current(p); else scrollTo({ top: el.getBoundingClientRect().top + scrollY + p * (el.offsetHeight - innerHeight), behavior: "instant" });
+    if (flat()) { mine.current = true; show.current(p); } else scrollTo({ top: el.getBoundingClientRect().top + scrollY + p * (el.offsetHeight - innerHeight), behavior: "instant" });
   };
   return <section className="daynight" id="day" ref={host} data-tone="light"><div className="stage wrap">
     <div className="pane" role="img" aria-label="NÚU Cafe seen from upstairs, from morning to midnight: bamboo columns over the tables and pastry counter">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={day.src} alt="" loading="lazy" decoding="async" /><img className="after-dark" src={night.src} alt="" loading="lazy" decoding="async" />
+      <img src={day.src} srcSet={`${daySmall.src} 760w, ${day.src} 1500w`} sizes="(max-width: 760px) 250px, 1500px" alt="" loading="lazy" decoding="async" /><img className="after-dark" src={night.src} srcSet={`${nightSmall.src} 760w, ${night.src} 1500w`} sizes="(max-width: 760px) 250px, 1500px" alt="" loading="lazy" decoding="async" />
       <canvas ref={canvas} aria-hidden="true" /></div>
     <div className="hours">
       <h2>One room, all day</h2>

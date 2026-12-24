@@ -1,12 +1,12 @@
 "use client";
 import Image, { type StaticImageData } from "next/image";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import planTall from "@/assets/plan-tall.jpg";
 import plan from "@/assets/plan.jpg";
 import upstairs from "@/assets/view-upstairs.jpg";
 import middle from "@/assets/view-partner.jpg";
 import garden from "@/assets/view-visit.jpg";
-import { ramp, scene, still } from "@/lib/scene";
+import { flat, phone, ramp, scene, still } from "@/lib/scene";
 
 // name, what it's like, picture from that seat, where it is on the plan (0 to 1)
 const seats: [string, string, StaticImageData, string, number, number][] = [
@@ -20,7 +20,7 @@ const START = 0.08, STEP = (1 - START) / 3;
 export function Seats() {
   const host = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (still()) return;
+    if (flat()) return;
     const el = host.current!, stage = el.querySelector<HTMLElement>(".stage")!, map = el.querySelector<HTMLElement>(".plan")!, views = [...el.querySelectorAll<HTMLElement>(".eye")], marks = [...el.querySelectorAll<HTMLElement>(".mark")], tabs = [...el.querySelectorAll<HTMLElement>(".spots button")];
     let now = -2;
     const draw = (p: number) => {
@@ -43,16 +43,19 @@ export function Seats() {
     el.classList.add("live");
     return scene(el, draw, 0.11);
   }, []);
+  const [sel, setSel] = useState(-1); // phones: one view at a time, chosen with the buttons
+  useEffect(() => { if (phone()) setSel(0); }, []);
   const go = (i: number) => {
     const el = host.current!;
+    if (phone()) return setSel(i);
     if (still()) el.querySelectorAll(".eye")[i].scrollIntoView({ block: "center" });
     else scrollTo({ top: el.getBoundingClientRect().top + scrollY + (START + (i + 0.64) * STEP) * (el.offsetHeight - innerHeight), behavior: "smooth" });
   };
   return <section className="seats on-dark" id="seats" ref={host} data-tone="dark"><div className="stage">
     <div className="plan"><Image src={plan} alt="Floor plan of the hall from above, with the pastry counters, tables and bamboo columns" fill loading="eager" sizes="(max-width: 760px) 1px, 140vw" className="max-[760px]:hidden" /><Image src={planTall} alt="" fill loading="eager" sizes="(max-width: 760px) 130vw, 1px" className="min-[761px]:hidden" />
       {seats.map(([n], i) => <button key={n} type="button" className="mark" onClick={() => go(i)} tabIndex={-1} aria-hidden="true"><i /><span>{n}</span></button>)}</div>
-    {seats.map(([n, , src, alt]) => <div className="eye" key={n}><Image src={src} alt={alt} fill sizes="100vw" /></div>)}
+    {seats.map(([n, , src, alt], i) => <div className={`eye ${i === Math.max(0, sel) ? "on" : ""}`} key={n}><Image src={src} alt={alt} fill sizes="100vw" /></div>)}
     <div className="above"><h2>Find your seat</h2></div>
-    <div className="spots">{seats.map(([n, d], i) => <button key={n} type="button" aria-pressed={false} onClick={() => go(i)}><b>{n}</b><span>{d}</span></button>)}</div>
+    <div className="spots">{seats.map(([n, d], i) => <button key={n} type="button" aria-pressed={i === sel} onClick={() => go(i)}><b>{n}</b><span>{d}</span></button>)}</div>
   </div></section>;
 }
