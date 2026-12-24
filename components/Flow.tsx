@@ -3,11 +3,31 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import poles from "@/assets/poles.webp";
 
+/** Rows that slide sideways can be dragged with a mouse or moved with its wheel, not only swiped. */
+function slideRows() {
+  const rows = ".chips, .jump, .shelf", off = new AbortController(), o = { signal: off.signal };
+  const row = (e: Event) => { const r = (e.target as Element).closest?.<HTMLElement>(rows); return r && r.scrollWidth > r.clientWidth + 2 ? r : null; };
+  let held: HTMLElement | null = null, x = 0, from = 0, moved = false;
+  addEventListener("pointerdown", (e) => { moved = false; if (e.pointerType !== "mouse" || e.button) return; held = row(e); if (held) { x = e.clientX; from = held.scrollLeft; } }, o);
+  addEventListener("pointermove", (e) => { if (!held) return; if (!(e.buttons & 1)) { held = null; return; } if (Math.abs(e.clientX - x) > 5) moved = true; if (moved) held.scrollLeft = from - (e.clientX - x); }, o);
+  addEventListener("pointerup", () => { held = null; }, o);
+  addEventListener("dragstart", (e) => { if (held) e.preventDefault(); }, o);
+  addEventListener("click", (e) => { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); } }, { ...o, capture: true }); // letting go after a drag isn't a click
+  addEventListener("wheel", (e) => {
+    const r = row(e); if (!r || r.matches(".shelf") || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const end = e.deltaY > 0 ? r.scrollLeft >= r.scrollWidth - r.clientWidth - 1 : r.scrollLeft <= 0;
+    if (end) return; // nothing left this way, so the page scrolls as usual
+    e.preventDefault(); e.stopPropagation(); r.scrollLeft += e.deltaY;
+  }, { ...o, passive: false, capture: true });
+  return () => off.abort();
+}
+
 /** Smooth scrolling, bamboo page transitions, rising headlines and the header's colour. */
 export function Flow() {
   const path = usePathname(), router = useRouter();
   const slats = useRef<HTMLDivElement>(null), lenis = useRef<{ scrollTo: (t: number, o?: object) => void; resize: () => void } | null>(null);
 
+  useEffect(slideRows, []);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let gone = false, stop = () => {};
