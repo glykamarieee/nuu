@@ -20,7 +20,8 @@ messages before changing it to `"official"`.
 
 - `assets/fonts/nuu-display.otf` and `lib/wordmark-path.ts` are drawn by `scripts/make-font.cjs`, based on the cafe's logo. To change them, install `opentype.js` and `polygon-clipping`, then run the script from the project root.
 - The walk on the home page is a 3D model of the hall, built and rendered in Blender by `scripts/hall/hall.py`. Run `sh scripts/hall/render.sh`, then `sh scripts/hall/export.sh` to compress the frames into `public/walk`.
-- `components/Walk.tsx` plays those frames as the page scrolls. `assets/walk-*.jpg` are the stills shown while it loads, or when a visitor prefers less motion or saves data.
+- `components/Walk.tsx` plays those frames as the page scrolls. `assets/walk-*.jpg` are the stills shown while it loads. It uses fewer frames on slow or metered data, and a few soft fades for visitors who prefer less motion.
 - `data/pins.json` holds where each caption points in every frame. If the camera path changes, render with `PINS=file.json` and update it.
+- `components/Seats.tsx` uses a plan of the hall rendered from above (`PLAN=1` in `hall.py`).
 - `components/Closeup.tsx` shows one dish or drink up close. The drinks on the shelves are pictures: after changing a drink, run `node scripts/glasses.ts <folder with puppeteer-core> <browser.exe>`.
 - `components/DayNight.tsx` blends `assets/day.jpg` into `assets/night.jpg` with a small WebGL shader. `scripts/hall/props.py` renders the bamboo poles, trays, tongs and the growing column (`public/column`).
