@@ -26,3 +26,8 @@ messages before changing it to `"official"`.
 - `components/Seats.tsx` uses a plan of the hall rendered from above (`PLAN=1` in `hall.py`).
 - `components/Closeup.tsx` shows one dish or drink up close. The drinks on the shelves are pictures: after changing a drink, run `node scripts/glasses.ts <folder with puppeteer-core> <browser.exe>`.
 - `components/DayNight.tsx` blends `assets/day.jpg` into `assets/night.jpg` with a small WebGL shader. `scripts/hall/props.py` renders the bamboo poles, trays, tongs and the growing column (`public/column`).
+
+## Older phones
+- `browserslist` in `package.json` makes Next.js write code that iOS 13.4+ and Chrome 80+ can read. Without it, older phones can't start the page at all.
+- `lib/old-phones.ts` fills in missing browser features, such as pop-up panels before iOS 15.4. `postcss-old-phones.cjs` and `@csstools/postcss-cascade-layers` do the same for the styles.
+- Things that animate in are hidden with the `js` class. It's removed after 5 seconds if the page's code hasn't started, so nothing stays invisible.

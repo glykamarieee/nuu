@@ -2,6 +2,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import poles from "@/assets/poles.webp";
+import { still } from "@/lib/scene";
 
 /** Rows that slide sideways can be dragged with a mouse or moved with its wheel, not only swiped. */
 function slideRows() {
@@ -27,6 +28,7 @@ export function Flow() {
   const path = usePathname(), router = useRouter();
   const slats = useRef<HTMLDivElement>(null), lenis = useRef<{ scrollTo: (t: number, o?: object) => void; resize: () => void } | null>(null);
 
+  useEffect(() => { (window as Window & { nuuUp?: boolean }).nuuUp = true; if (!still()) document.documentElement.classList.add("js"); }, []);
   useEffect(slideRows, []);
   // phones and computers get different layouts, so start fresh if the window crosses between them
   useEffect(() => { const q = matchMedia("(max-width: 760px)"), again = () => location.reload(); q.addEventListener("change", again); return () => q.removeEventListener("change", again); }, []);
@@ -89,7 +91,8 @@ export function Flow() {
   }, [path]);
 
   return <>
-    <script dangerouslySetInnerHTML={{ __html: "if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('js')" }} />
+    {/* if the page's code hasn't started after 5 seconds, show everything rather than wait for it */}
+    <script dangerouslySetInnerHTML={{ __html: "(function(d){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('js');setTimeout(function(){if(!window.nuuUp)d.classList.remove('js')},5000)})(document.documentElement)" }} />
     <div className="slats" ref={slats} aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ "--i": Math.abs(i - 5.5) - 0.5, "--at": `${(i / 11) * 100}%`, "--from": i % 2 ? 1 : -1, backgroundImage: `url(${poles.src})` } as React.CSSProperties} />)}</div>
   </>;
 }

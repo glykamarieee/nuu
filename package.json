@@ -21,11 +21,21 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@csstools/postcss-cascade-layers": "^6.0.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3"
-  }
+  },
+  "browserslist": [
+    "ios_saf >= 13.4",
+    "safari >= 13.1",
+    "chrome >= 80",
+    "and_chr >= 80",
+    "samsung >= 13",
+    "edge >= 80",
+    "firefox >= 78"
+  ]
 }

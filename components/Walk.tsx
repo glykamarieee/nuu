@@ -15,6 +15,14 @@ const ZOOM = 0.011; // how much bigger the view gets from one frame to the next
 export function Walk() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    type Shot = ImageBitmap | HTMLImageElement;
+    const drop = (b: Shot) => { if ("close" in b) b.close(); };
+    // older iPhones can't make bitmaps, so they use plain pictures
+    const shot = async (f: Blob): Promise<Shot> => {
+      if (typeof createImageBitmap === "function") try { return await createImageBitmap(f); } catch { /* use a picture instead */ }
+      const img = new Image(), url = URL.createObjectURL(f);
+      try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; }); return img; } finally { URL.revokeObjectURL(url); }
+    };
     const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     // fewer pictures on slow or metered data; a handful of soft fades for people who ask for less motion
     const gentle = still(), step = gentle ? 12 : net?.saveData || /2g|3g/.test(net?.effectiveType ?? "") ? 4 : 1;
@@ -24,20 +32,20 @@ export function Walk() {
     const labels = [...host.querySelectorAll<HTMLElement>(".pin")].map((el) => ({ el, at: (small ? pins.tall : pins.wide)[el.dataset.pin as "tray"] as Pin, from: Number(el.dataset.from), to: Number(el.dataset.to) }));
     const stage = host.querySelector<HTMLElement>(".stage")!, posters = host.querySelectorAll<HTMLElement>(".poster"), view = canvas.parentElement!, title = host.querySelector<HTMLElement>(".open")!, after = host.querySelector<HTMLElement>(".after")!, spots = [...host.querySelectorAll<HTMLElement>(".spot")], calm = host.querySelector<HTMLElement>(".calm")!;
     let tone = "", shown = -1, moving = false;
-    const files = new Map<number, Blob>(), ready = new Map<number, ImageBitmap>(), busy = new Set<number>(), quit = new AbortController();
+    const files = new Map<number, Blob>(), ready = new Map<number, Shot>(), busy = new Set<number>(), quit = new AbortController();
     let raf = 0, p = -1, mx = 0, my = 0, tx = 0, ty = 0, seen = true, last = "", gone = false;
 
     const decode = (i: number) => {
       const f = files.get(i);
       if (!f || ready.has(i) || busy.has(i)) return;
       busy.add(i);
-      createImageBitmap(f).then((b) => { busy.delete(i); if (gone) b.close(); else { ready.set(i, b); last = ""; } }, () => { busy.delete(i); files.delete(i); });
+      shot(f).then((b) => { busy.delete(i); if (gone) drop(b); else { ready.set(i, b); last = ""; } }, () => { busy.delete(i); files.delete(i); });
     };
     const trim = (at: number) => {
       if (ready.size <= KEEP) return;
-      [...ready.keys()].sort((a, b) => Math.abs(b - at) - Math.abs(a - at)).slice(0, ready.size - KEEP).forEach((i) => { ready.get(i)!.close(); ready.delete(i); });
+      [...ready.keys()].sort((a, b) => Math.abs(b - at) - Math.abs(a - at)).slice(0, ready.size - KEEP).forEach((i) => { drop(ready.get(i)!); ready.delete(i); });
     };
-    const paint = (b: ImageBitmap, zoom: number, alpha: number) => {
+    const paint = (b: Shot, zoom: number, alpha: number) => {
       const s = Math.max(canvas.width / b.width, canvas.height / b.height) * 1.035 * zoom, w = b.width * s, h = b.height * s;
       g.globalAlpha = alpha;
       g.drawImage(b, (canvas.width - w) / 2 - mx * canvas.width * 0.012, (canvas.height - h) / 2 - my * canvas.height * 0.01, w, h);
@@ -114,7 +122,7 @@ export function Walk() {
     const poster = [...posters].find((e) => e.offsetWidth) as HTMLImageElement | undefined;
     if (document.readyState === "complete" || poster?.complete) start(); else { poster?.addEventListener("load", start, { once: true }); addEventListener("load", start, { once: true }); }
     const late = setTimeout(start, 1500);
-    return () => { gone = true; clearTimeout(late); seen = false; quit.abort(); cancelAnimationFrame(raf); ro.disconnect(); eye.disconnect(); removeEventListener("pointermove", move); removeEventListener("load", start); ready.forEach((b) => b.close()); };
+    return () => { gone = true; clearTimeout(late); seen = false; quit.abort(); cancelAnimationFrame(raf); ro.disconnect(); eye.disconnect(); removeEventListener("pointermove", move); removeEventListener("load", start); ready.forEach(drop); };
   }, []);
   return <canvas ref={ref} aria-hidden="true" />;
 }

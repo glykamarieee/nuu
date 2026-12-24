@@ -108,7 +108,7 @@ export function DayNight() {
   const pick = () => {
     if (finger.current && !finger.current.side) return;
     const p = (Number(range.current!.value) - OPEN) / (CLOSE - OPEN), el = host.current!;
-    if (flat()) { mine.current = true; show.current(p); } else scrollTo({ top: el.getBoundingClientRect().top + scrollY + p * (el.offsetHeight - innerHeight), behavior: "instant" });
+    if (flat()) { mine.current = true; show.current(p); } else scrollTo(0, el.getBoundingClientRect().top + scrollY + p * (el.offsetHeight - innerHeight));
   };
   return <section className="daynight" id="day" ref={host} data-tone="light"><div className="stage wrap">
     <div className="pane" role="img" aria-label="NÚU Cafe seen from upstairs, from morning to midnight: bamboo columns over the tables and pastry counter">

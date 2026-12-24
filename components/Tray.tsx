@@ -37,7 +37,8 @@ export function Tray() {
     let raf = 0, was = -1, seen = false;
     const run = () => {
       raf = seen ? requestAnimationFrame(run) : 0;
-      const t = 1 - row.current!.getBoundingClientRect().top / innerHeight;
+      if (!row.current) return; // the page has moved on
+      const t = 1 - row.current.getBoundingClientRect().top / innerHeight;
       if (t === was) return; was = t;
       items.forEach((n, i) => { const e = ramp(t, i * 0.03, 0.4 + i * 0.03); n.style.transform = e < 1 ? `translate3d(${(1 - e) * (110 + i * 34)}px,0,0)` : ""; n.style.opacity = String(Math.min(1, e * 1.6)); });
     };

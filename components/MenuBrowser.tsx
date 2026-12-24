@@ -100,7 +100,7 @@ export function MenuBrowser() {
   const turn = (t: "food" | "drinks") => {
     setTab(t);
     const top = host.current!.querySelector<HTMLElement>(".menu-body")!.getBoundingClientRect().top;
-    if (top < 0) scrollTo({ top: scrollY + top - 4, behavior: "instant" });
+    if (top < 0) scrollTo(0, scrollY + top - 4);
   };
 
   return <div className="board" ref={host} data-group={tab} data-tone={tab === "drinks" ? "dark" : "light"}>
