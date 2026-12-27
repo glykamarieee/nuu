@@ -329,12 +329,12 @@ def setting(x, y, n=3):
     inst(TB, (x, y, 0), R.uniform(0, 6)); a = R.uniform(0, 6)
     for k in range(n): t = a + k * 2 * math.pi / n + R.uniform(-.12, .12); d = R.uniform(.64, .78); inst(CH, (x + d * math.cos(t), y + d * math.sin(t), 0), t + math.pi / 2 + R.uniform(-.18, .18) * .6)   # the open front of the chair looks at the table
     for k in range(n - 1): t = a + k * 2 * math.pi / n; p = (x + .27 * math.cos(t), y + .27 * math.sin(t), .752); [put(o, p) for o in (saucer, cup, brew)]
-    t = a + 3.6; p = (x + .24 * math.cos(t), y + .24 * math.sin(t), .752); put(dish, p); drop(R.choice([cro, DAN, *SWEET, *CROM]), (p[0], p[1], p[2] + .008), R.uniform(0, 6)); put(votive, (x, y, .752)); put(flame, (x, y, .752))
+    t = a + (4.71 if n == 4 else 4.19); p = (x + .24 * math.cos(t), y + .24 * math.sin(t), .752); put(dish, p); drop(R.choice([cro, DAN, *SWEET, *CROM]), (p[0], p[1], p[2] + .008), R.uniform(0, 6)); put(votive, (x, y, .752)); put(flame, (x, y, .752))
 for y in (4.4, 7.2, 10.0, 12.8):
     for s in (-1, 1): setting(s * 1.95, y + R.uniform(-.1, .1), 4)
 def hero(x, y):
     inst(TB, (x, y, 0), .5)
-    for t in (.62, 2.05, 3.75): d = .72; inst(CH, (x + d * math.cos(t), y + d * math.sin(t), 0), t + math.pi / 2 + .06)
+    for t in (.62, 2.05, 3.75, 5.3): d = .72; inst(CH, (x + d * math.cos(t), y + d * math.sin(t), 0), t + math.pi / 2 + .06)
     T_ = .752; spot = lambda a, b: (x + a, y + b, T_)
     inst(MAT, spot(-.135, -.05), -.42); put(saucer, spot(.12, -.13), (0, 0, 0), 1.08); put(cup, spot(.12, -.13), (0, 0, 0), 1.08); put(brew, spot(.12, -.13), (0, 0, .5), 1.08)
     put(dish, spot(-.03, .17), (0, 0, 0), 1.0); put(cro, (x - .03, y + .155, T_ + .008), (0, 0, .5), 1.25); put(dish, spot(.235, .10), (0, 0, 0), .9); inst(SWEET[0], (x + .235, y + .10, T_ + .008), .3)
@@ -475,7 +475,7 @@ def bloom(strength=.32):
         except Exception as ex: print("GLARE", k, ex)
     g.links.new(a.outputs["Image"], b.inputs["Image"]); g.links.new(b.outputs[0], o.inputs[0]); S.compositing_node_group = g; S.render.use_compositing = True
 bloom(float(os.environ.get("BLOOM", ".32")))
-os.makedirs(OUT, exist_ok=True); import subprocess, time
+os.makedirs(OUT, exist_ok=True); import shutil, subprocess, time
 def heat():
     try: return int(subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"], capture_output=True, text=True).stdout)
     except Exception: return 0
@@ -497,6 +497,38 @@ if os.environ.get("PLAN"):                                                      
         for r in np.arange(0, 1.0, .118):
             for j in range(max(1, int(2 * math.pi * r / .118))): a = 2 * math.pi * j / max(1, int(2 * math.pi * r / .118)) + r * 9; put(caps[(j * 7 + int(r * 90)) % 3], (x + r * math.cos(a), y + r * math.sin(a), 0))
     S.render.filepath = os.path.join(OUT, "plan.png"); print("PLAN", Y0, Y1, WALL, cam.ortho_scale, flush=True); bpy.ops.render.render(write_still=True); picks = []
+if os.environ.get("DEPTH"):                                                      # how far away everything is, so the site can move the camera between two frames
+    import json
+    cy.samples = 1; cy.use_denoising = False; cam.dof.use_dof = False; S.view_layers[0].use_pass_z = True; S.render.image_settings.file_format = "OPEN_EXR"; S.render.image_settings.color_depth = "32"
+    g = D.node_groups.new("far", "CompositorNodeTree"); g.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor"); a = g.nodes.new("CompositorNodeRLayers"); o = g.nodes.new("NodeGroupOutput"); g.links.new(a.outputs["Depth"], o.inputs[0]); S.compositing_node_group = g
+    cams = []
+    for i in picks:
+        shot(i); bpy.context.view_layer.update(); exr = os.path.join(OUT, "z.exr"); S.render.filepath = exr; bpy.ops.render.render(write_still=True)
+        im = D.images.load(exr); im.colorspace_settings.name = "Non-Color"; px = np.empty(W * H_PX * 4, np.float32); im.pixels.foreach_get(px); D.images.remove(im); inv = 1 / np.maximum(px.reshape(H_PX, W, 4)[::-1, :, 0], .05); top_ = float(np.percentile(inv, 99.9)) * 1.02      # nearness, brightest is closest
+        (np.clip(inv / top_, 0, 1) ** .5 * 255 + .5).astype(np.uint8).tofile(os.path.join(OUT, f"{i:03d}.gray")); q = C.matrix_world.to_quaternion(); cams.append([round(v, 5) for v in (*C.location, q.x, q.y, q.z, q.w, top_)])
+    json.dump(cams, open(os.path.join(OUT, "cams.json"), "w")); print("DEPTH", len(cams), flush=True); picks = []
+if os.environ.get("PATCH"):                                                      # redo only the part of finished frames (PATCH=folder) round the fourth chair
+    from bpy_extras.object_utils import world_to_camera_view
+    def pixels(f): im = D.images.load(f); im.colorspace_settings.name = "Non-Color"; px = np.empty(W * H_PX * 4, np.float32); im.pixels.foreach_get(px); D.images.remove(im); return px.reshape(H_PX, W, 4)
+    for i in picks:
+        path = os.path.join(OUT, f"{i:03d}.png")
+        if os.path.exists(path): continue
+        t0 = time.time(); shot(i); bpy.context.view_layer.update(); cx, cy_ = 1.05 + .72 * math.cos(5.3), 16.35 + .72 * math.sin(5.3)
+        P = [world_to_camera_view(S, C, Vector((cx + a, cy_ + b, z))) for a in (-.48, .48) for b in (-.48, .48) for z in (-.5, .86)]; whole = any(p.z < .15 for p in P); pad = 26
+        x0, x1, y0, y1 = [0, W, 0, H_PX] if whole else [int(min(p.x for p in P) * W) - pad, int(max(p.x for p in P) * W) + pad, int(min(p.y for p in P) * H_PX) - pad, int(max(p.y for p in P) * H_PX) + pad]
+        x0, x1, y0, y1 = max(0, x0), min(W, x1), max(0, y0), min(H_PX, y1); old = os.path.join(os.environ["PATCH"], f"{i:03d}.png")
+        if x1 - x0 < 8 or y1 - y0 < 8: shutil.copy(old, path); print("SAME", i, flush=True); continue
+        if (x1 - x0) * (y1 - y0) > .55 * W * H_PX: x0, x1, y0, y1 = 0, W, 0, H_PX
+        S.render.use_border = True; S.render.use_crop_to_border = False; S.render.border_min_x, S.render.border_max_x, S.render.border_min_y, S.render.border_max_y = x0 / W, x1 / W, y0 / H_PX, y1 / H_PX
+        S.render.filepath = path + ".part.png"; bpy.ops.render.render(write_still=True)
+        if (x0, x1, y0, y1) != (0, W, 0, H_PX):
+            u, v = np.arange(W)[None, :], np.arange(H_PX)[:, None]; far = 1e6; edge = np.minimum(np.minimum(u - x0 if x0 else far, x1 - 1 - u if x1 < W else far), np.minimum(v - y0 if y0 else far, y1 - 1 - v if y1 < H_PX else far)); k = np.clip((edge - 3) / 20, 0, 1)[..., None]
+            a_, b_ = pixels(old), pixels(path + ".part.png"); rim = (k[..., 0] > 0) & (k[..., 0] < 1); print("RIM", i, round(float(np.abs(a_ - b_)[rim][:, :3].mean()) * 255, 2)); mixd = a_ * (1 - k) + b_ * k; mixd[..., 3] = 1
+            im = D.images.new("mix", W, H_PX); im.colorspace_settings.name = "Non-Color"; im.pixels.foreach_set(mixd.astype(np.float32).ravel()); im.filepath_raw = path; im.file_format = "PNG"; im.save(); D.images.remove(im); os.remove(path + ".part.png")
+        else: os.replace(path + ".part.png", path)
+        print("FRAME", i, (x1 - x0, y1 - y0), round(time.time() - t0, 1), "s", flush=True); time.sleep(float(os.environ.get("REST", "0")))
+        while float(os.environ.get("REST", "0")) and heat() > 66: time.sleep(5)
+    picks = []
 for i in picks:
     path = os.path.join(OUT, f"{i:03d}.png")
     if os.path.exists(path): continue

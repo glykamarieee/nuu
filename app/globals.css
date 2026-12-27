@@ -112,9 +112,9 @@
   .pin::after { content: ""; position: absolute; left: 0; bottom: 0; width: 1px; height: 15vh; background: #fff; transform: scaleY(var(--grow, 0)); transform-origin: 50% 100%; }
   .pin span { position: absolute; left: 12px; bottom: calc(15vh - 1.2em); white-space: nowrap; background: #1b110ab8; padding: 3px 11px; border-radius: 14px; }
   .pin.flip span { left: auto; right: 12px; }
-  .calm { position: absolute; pointer-events: none; left: 0; right: 0; bottom: 0; padding-top: 22vh; padding-bottom: calc(9vh + var(--bar)); background: linear-gradient(#150c0600, #150c06a6 62%, #150c06c4); text-align: center; opacity: 0; color: #fff; font: 400 1.5rem/1.2 var(--font-display); text-transform: uppercase; text-shadow: 0 1px 14px #000a; padding-left: 20px; padding-right: 20px; }
-  .after { position: absolute; left: var(--pad); bottom: 96px; max-width: 300px; opacity: 0; display: grid; gap: 8px; }
-  .after::before { content: ""; position: absolute; z-index: -1; inset: -90px -160px -200px -100vw; background: linear-gradient(#150c0600, #150c06b8 45%); -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent); mask-image: linear-gradient(90deg, #000 60%, transparent); }
+  .calm { position: absolute; pointer-events: none; left: 0; right: 0; bottom: 0; padding-top: 22vh; padding-bottom: calc(9vh + var(--bar)); background: linear-gradient(#150c0600, #150c06a6 62%, #150c06c4); text-align: center; opacity: .001; color: #fff; font: 400 1.5rem/1.2 var(--font-display); text-transform: uppercase; padding-left: 20px; padding-right: 20px; }
+  .after { position: absolute; left: var(--pad); bottom: 96px; max-width: 300px; opacity: .001; display: grid; gap: 8px; }
+  .after::before { content: ""; position: absolute; z-index: -1; inset: -120px -220px -200px calc(var(--pad) * -1 - 20px); background: radial-gradient(farthest-side at 30% 60%, #150c06c4, #150c0600); }
   .laid { position: absolute; inset: 0; color: #fff; pointer-events: none; } .js .laid a { visibility: hidden; }
   .spot, .pin-link { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: auto; color: #fff; }
   .spot::before, .pin-link::before { content: ""; position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px #ffffff3d; transition: box-shadow .35s var(--soft); }

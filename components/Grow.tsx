@@ -26,7 +26,7 @@ export function Grow() {
     el.classList.add(small ? "rising" : "live");
     const order = [...new Set([COUNT, ...[8, 4, 2, 1].flatMap((k) => Array.from({ length: COUNT }, (_, i) => i + 1).filter((i) => i % k === 0))])].filter((i) => !small || i % 2 === 0 || i === COUNT);
     void Promise.all(Array.from({ length: 6 }, async () => {
-      for (let i = order.shift(); i && !gone; i = order.shift()) { const n = i, im = new window.Image(); im.src = `/column/v1/${String(n).padStart(2, "0")}.webp`; try { await im.decode(); frames[n] = im; last = -1; draw(); } catch {} }
+      for (let i = order.shift(); i && !gone; i = order.shift()) { const n = i, im = new window.Image(); im.src = `/column/v2/${String(n).padStart(2, "0")}.webp`; try { await im.decode(); frames[n] = im; last = -1; draw(); } catch {} }
     }));
     let raf = requestAnimationFrame(function rise(t) { draw(); if (t - born < (small ? 3400 : 1800)) raf = requestAnimationFrame(rise); });
     const stop = small ? () => {} : scene(el, (p) => {

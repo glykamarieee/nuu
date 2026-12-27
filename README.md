@@ -79,7 +79,8 @@ You only need this if you want to change how the hall looks. The finished pictur
 2. Run `node scripts/hall/textures.mjs` to download the textures.
 3. Edit `scripts/hall/hall.py`.
 4. Run `sh scripts/hall/render.sh`. This takes a few hours and will make a laptop hot.
-5. Run `sh scripts/hall/export.sh` to make the pictures small enough for the website.
+5. Run `sh scripts/hall/stills.sh` to update the other pictures of the hall, like the seats and the floor plan.
+6. Run `sh scripts/hall/export.sh` and `sh scripts/hall/export-stills.sh` to make the pictures small enough for the website.
 
 If you stop halfway, run step 4 again. It continues where it left off.
 

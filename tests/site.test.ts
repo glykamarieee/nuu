@@ -5,7 +5,7 @@ import { pastryDeal, pickupTimes, status } from "../lib/hours.ts";
 import { addLine, clean, key, setQty, summary, total } from "../lib/order.ts";
 import { answer } from "../lib/chat.ts";
 import { existsSync } from "node:fs";
-import { around, loadOrder, WALK, weak } from "../lib/walk.ts";
+import { around, inSet, loadOrder, WALK, weak } from "../lib/walk.ts";
 const at = (s: string) => new Date(s + "+08:00");
 
 test("menu is complete with unique ids", () => {
@@ -55,9 +55,11 @@ test("chat answers", () => {
 });
 
 test("walk loads every frame once and copes with missing ones", () => {
-  for (const { dir, count } of Object.values(WALK)) {
+  for (const set of Object.values(WALK)) {
+    const { dir, count } = set;
     assert.deepEqual([...loadOrder(count)].sort((a, b) => a - b), Array.from({ length: count }, (_, i) => i));
-    for (let i = 0; i < count; i++) assert.ok(existsSync(`public${dir}/${String(i).padStart(3, "0")}.webp`), `${dir} ${i}`);
+    for (let i = 0; i < count; i++) if (inSet(i, set)) for (const d of [dir, `${dir}/near`]) assert.ok(existsSync(`public${d}/${String(i).padStart(3, "0")}.webp`), `${d} ${i}`);
+    assert.ok(inSet(0, set) && inSet(count - 1, set));
   }
   const has = (i: number) => [0, 8, 95].includes(i);
   assert.deepEqual(around(3.5, has, 96), [0, 8]);

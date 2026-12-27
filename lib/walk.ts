@@ -1,5 +1,8 @@
 /** Frames rendered in Blender by scripts/hall. Change the folder name whenever the frames change. */
-export const WALK = { wide: { dir: "/walk/v4/wide", count: 96 }, light: { dir: "/walk/v4/light", count: 48 }, tall: { dir: "/walk/v4/phone", count: 36 } };
+export type Set = { dir: string; count: number; thin: number };
+export const WALK: Record<"wide" | "light" | "tall", Set> = { wide: { dir: "/walk/v5/wide", count: 96, thin: 0 }, light: { dir: "/walk/v5/light", count: 96, thin: 56 }, tall: { dir: "/walk/v5/phone", count: 72, thin: 44 } };
+/** Lighter walks skip every other frame up to `thin`, where little moves, and keep every one near the table. */
+export const inSet = (i: number, { thin }: Set) => i >= thin || i % 2 === 0;
 
 /** Older computers: few processor cores or little memory. They get smaller, fewer pictures and the browser's own scrolling. */
 export function weak(n: { hardwareConcurrency?: number; deviceMemory?: number }) {

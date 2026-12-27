@@ -126,10 +126,10 @@ def column():
     """The About page: one of the hall's columns rising pole by pole, tier by tier."""
     S = reset(860, 960, 5, int(os.environ.get("SPP", "40"))); src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hall.py"), encoding="utf8").read(); FR = 48
     src = src[src.index("# ---------------------------------------------------------------- materials"):src.index("cols = [")]
-    src = src.replace("wob = q.uniform(0, 6.3)\n", "wob = q.uniform(0, 6.3); g = GROW(z0, seed_, rnd); hi = lo + (hi - lo) * g\n            if g < .02: continue\n")
+    src = src.replace("bow = q.uniform(.003, .011)\n", "bow = q.uniform(.003, .011); g = GROW(z0, seed_, rnd); hi = lo + (hi - lo) * g\n            if g < .02: continue\n")
     now = [0.0]
     def GROW(z0, a, b): k = 0 if z0 < 1 else 1 if z0 < 4 else 2; t = min(1, max(0, (now[0] - k * .27 - a * .13) / .30)); return t * t * (3 - 2 * t)
-    g = dict(bpy=bpy, math=math, os=os, random=random, np=np, D=D, S=S, root=S.collection, R=random.Random(7), H=8.0, X=5.1, GROW=GROW); from mathutils import Vector, Matrix; g.update(Vector=Vector, Matrix=Matrix); exec(src, g)
+    g = dict(bpy=bpy, math=math, os=os, random=random, np=np, D=D, S=S, root=S.collection, R=random.Random(7), H=8.0, X=5.1, GROW=GROW, TEX=os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../renders/tex")); from mathutils import Vector, Matrix; g.update(Vector=Vector, Matrix=Matrix); exec(src, g)
     c = S.camera.data; c.type = "PERSP"; c.sensor_fit = "VERTICAL"; c.sensor_height = 24; c.lens = 41; S.camera.location = (0, -19.5, 2.6); S.camera.rotation_euler = (Vector((0, 0, 4.45)) - S.camera.location).to_track_quat("-Z", "Y").to_euler()
     area(S, (-9, -9, 9), (5, 5), 1500, (1, .86, .68), (0, 0, 4)); area(S, (9, -5, 3), (3, 6), 500, (1, .74, .5), (0, 0, 4))
     for x in (-1.5, 0, 1.5):
