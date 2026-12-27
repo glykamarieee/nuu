@@ -1,42 +1,50 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import full from "@/assets/column.webp";
+import full from "@/assets/build.jpg";
+import { BUILD, buildSrc } from "@/lib/build";
 import { phone, ramp, scene, still } from "@/lib/scene";
 import { Rise } from "./Rise";
 
-const COUNT = 47, START = 14; // the first poles rise by themselves
-const steps = [["Narrow at the floor", "Each column starts as a tight ring of bamboo poles."], ["Then it climbs", "A second ring overlaps the first, then a third, each leaning out a little more."], ["And opens at the ceiling", "At the top it spreads wide, like a palm. It's the shape in our logo, and the shape you sit under."]];
+const steps = [["Narrow at the floor", "Each column starts as a tight ring of bamboo poles."], ["Then it climbs", "A second ring overlaps the first, then a third, each leaning out a little more."], ["It opens at the ceiling", "At the top it spreads wide, like a palm. It's the shape in our logo."], ["Now sit under it", "The lights come up, the tables are set, and there's a chair for you."]];
 
-/** A bamboo column that rises pole by pole as you scroll. */
+/** The whole hall builds itself around you as you scroll: columns rise pole by pole, then the lights and tables arrive. */
 export function Grow() {
   const host = useRef<HTMLElement>(null), ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (still()) return;
-    const small = phone();
-    const el = host.current!, c = ref.current!, g = c.getContext("2d")!, text = [...el.querySelectorAll<HTMLElement>(".step")], frames: (HTMLImageElement | undefined)[] = [];
-    const born = performance.now();
-    let at = 0, gone = false, last = -1;
+    const small = phone(), set = small ? "tall" : "wide", list = BUILD[set];
+    const el = host.current!, c = ref.current!, g = c.getContext("2d", { alpha: false })!, text = [...el.querySelectorAll<HTMLElement>(".step")], got: (HTMLImageElement | undefined)[] = [];
+    c.width = small ? 800 : 1600; c.height = small ? 1000 : 900;
+    let at = small ? 1 : 0, gone = false, raf = 0, begun = 0, last = "";
+    // the two finished pictures either side of this moment, blended, so it never steps
     const draw = () => {
-      const want = Math.round(small ? ramp(performance.now() - born, 300, 3000) * COUNT : ramp(performance.now() - born, 200, 1700) * START + ramp(at, 0, 0.86) * (COUNT - START)); let i = want;
-      while (i > 0 && !frames[i]) i--;
-      if (i === last) return; last = i;
-      g.clearRect(0, 0, c.width, c.height); if (i) g.drawImage(frames[i]!, 0, 0, c.width, c.height);
+      let a = Math.floor(at * (list.length - 1)), b = a + 1; const want = at * (list.length - 1);
+      while (a > 0 && !got[a]) a--;
+      while (b < list.length && !got[b]) b++;
+      if (!got[a]) return;
+      const mix = got[b] ? (want - a) / (b - a) : 0, key = `${a} ${b} ${mix.toFixed(3)}`;
+      if (key === last) return; last = key;
+      g.globalAlpha = 1; g.drawImage(got[a]!, 0, 0, c.width, c.height);
+      if (mix > 0.004) { g.globalAlpha = Math.min(1, mix); g.drawImage(got[b]!, 0, 0, c.width, c.height); }
+      if (!small || begun) el.classList.add("drawn");
     };
     el.classList.add(small ? "rising" : "live");
-    const order = [...new Set([COUNT, ...[8, 4, 2, 1].flatMap((k) => Array.from({ length: COUNT }, (_, i) => i + 1).filter((i) => i % k === 0))])].filter((i) => !small || i % 2 === 0 || i === COUNT);
-    void Promise.all(Array.from({ length: 6 }, async () => {
-      for (let i = order.shift(); i && !gone; i = order.shift()) { const n = i, im = new window.Image(); im.src = `/column/v2/${String(n).padStart(2, "0")}.webp`; try { await im.decode(); frames[n] = im; last = -1; draw(); } catch {} }
+    const order = [...new Set([0, ...[8, 4, 2, 1].flatMap((k) => list.map((_, i) => i).filter((i) => i % k === 0)), list.length - 1])];
+    // phones watch it once, when it is all there. Bigger screens scroll it.
+    const play = (t: number) => { if (gone) return; begun ||= t; at = ramp(t - begun, 0, 5200); draw(); if (at < 1) raf = requestAnimationFrame(play); };
+    const load = Promise.all(Array.from({ length: 5 }, async () => {
+      for (let i = order.shift(); i !== undefined && !gone; i = order.shift()) { const n = i, im = new window.Image(); im.src = buildSrc(set, list[n]); try { await im.decode(); got[n] = im; if (!small) { last = ""; draw(); } } catch {} }
     }));
-    let raf = requestAnimationFrame(function rise(t) { draw(); if (t - born < (small ? 3400 : 1800)) raf = requestAnimationFrame(rise); });
+    if (small) void load.then(() => { if (!gone && got[0]) raf = requestAnimationFrame(play); });
     const stop = small ? () => {} : scene(el, (p) => {
-      at = p; draw();
-      text.forEach((t, i) => { const a = i * 0.3, o = (i ? ramp(p, a - 0.02, a + 0.06) : 1) * (i < 2 ? 1 - ramp(p, a + 0.22, a + 0.29) : 1); t.style.opacity = String(o); t.style.transform = `translate3d(0,${(1 - o) * 14}px,0)`; });
+      at = ramp(p, 0, 0.02) * 0.02 + Math.min(1, Math.max(0, (p - 0.01) / 0.83)) * 0.98; draw();
+      text.forEach((t, i) => { const a = [0, 0.27, 0.54, 0.8][i], z = [0.27, 0.54, 0.8, 2][i], o = (i ? ramp(p, a - 0.01, a + 0.05) : 1) * (1 - ramp(p, z - 0.06, z - 0.01)); t.style.opacity = o.toFixed(3); t.style.transform = `translate3d(0,${((1 - o) * 14).toFixed(1)}px,0)`; });
     });
-    return () => { gone = true; stop(); cancelAnimationFrame(raf); el.classList.remove("live", "rising"); };
+    return () => { gone = true; stop(); cancelAnimationFrame(raf); el.classList.remove("live", "rising", "drawn"); };
   }, []);
-  return <section className="growing" ref={host}><div className="stage wrap page-head">
-    <div><h1><Rise>A cafe that grows upward</Rise></h1><div className="steps">{steps.map(([h, t]) => <div className="step" key={h}><h2>{h}</h2><p>{t}</p></div>)}</div></div>
-    <div className="column"><Image src={full} alt="One of the cafe's bamboo columns, narrow at the floor and wide at the ceiling" sizes="(max-width: 760px) 90vw, 50vw" preload /><canvas ref={ref} width={860} height={960} aria-hidden="true" /></div>
+  return <section className="growing on-dark" ref={host} data-tone="dark"><div className="stage">
+    <div className="hall"><Image src={full} alt="The bamboo hall at dusk, with every column lit and the tables set" fill sizes="(max-width: 760px) 180vw, 100vw" quality={75} preload /><canvas ref={ref} aria-hidden="true" /></div>
+    <div className="told-hall"><h1><Rise>A cafe that grows upward</Rise></h1><div className="steps">{steps.map(([h, t]) => <div className="step" key={h}><h2>{h}</h2><p>{t}</p></div>)}</div></div>
   </div></section>;
 }

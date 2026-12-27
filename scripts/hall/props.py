@@ -122,24 +122,4 @@ def peg():
         for i in range(k): b = 2 * math.pi * i / k; V.append((c[0] + .012 * math.cos(b), c[1] + .012 * math.sin(b) * math.cos(ang), c[2] + .012 * math.sin(b) * math.sin(ang)))
     for a in range(n): F += [(a * k + i, a * k + (i + 1) % k, (a + 1) * k + (i + 1) % k, (a + 1) * k + i) for i in range(k)]
     obj(S, "spring", V, F, st.m); lamp(S); S.render.filepath = os.path.join(OUT, "peg.png"); bpy.ops.render.render(write_still=True)
-def column():
-    """The About page: one of the hall's columns rising pole by pole, tier by tier."""
-    S = reset(860, 960, 5, int(os.environ.get("SPP", "40"))); src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hall.py"), encoding="utf8").read(); FR = 48
-    src = src[src.index("# ---------------------------------------------------------------- materials"):src.index("cols = [")]
-    src = src.replace("bow = q.uniform(.003, .011)\n", "bow = q.uniform(.003, .011); g = GROW(z0, seed_, rnd); hi = lo + (hi - lo) * g\n            if g < .02: continue\n")
-    now = [0.0]
-    def GROW(z0, a, b): k = 0 if z0 < 1 else 1 if z0 < 4 else 2; t = min(1, max(0, (now[0] - k * .27 - a * .13) / .30)); return t * t * (3 - 2 * t)
-    g = dict(bpy=bpy, math=math, os=os, random=random, np=np, D=D, S=S, root=S.collection, R=random.Random(7), H=8.0, X=5.1, GROW=GROW, TEX=os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../renders/tex")); from mathutils import Vector, Matrix; g.update(Vector=Vector, Matrix=Matrix); exec(src, g)
-    c = S.camera.data; c.type = "PERSP"; c.sensor_fit = "VERTICAL"; c.sensor_height = 24; c.lens = 41; S.camera.location = (0, -19.5, 2.6); S.camera.rotation_euler = (Vector((0, 0, 4.45)) - S.camera.location).to_track_quat("-Z", "Y").to_euler()
-    area(S, (-9, -9, 9), (5, 5), 1500, (1, .86, .68), (0, 0, 4)); area(S, (9, -5, 3), (3, 6), 500, (1, .74, .5), (0, 0, 4))
-    for x in (-1.5, 0, 1.5):
-        l = D.lights.new("up", "SPOT"); l.energy = 420; l.color = (1, .7, .4); l.spot_size = 1.0; l.spot_blend = 1; o = D.objects.new("up", l); o.location = (x * 1.2, -2.6, .1); o.rotation_euler = (Vector((x * .5, -.9, 4)) - o.location).to_track_quat("-Z", "Y").to_euler(); S.collection.objects.link(o)
-    S.view_settings.exposure = -.1; col = None
-    for i in ([int(a) for a in os.environ["PICK"].split(",")] if os.environ.get("PICK") else range(1, FR)):
-        path = os.path.join(OUT, f"column/{i:02d}.png")
-        if os.path.exists(path): continue
-        now[0] = i / (FR - 1); me = g["column"](1)
-        if col: old = col.data; col.data = me; D.meshes.remove(old)
-        else: col = D.objects.new("col", me); S.collection.objects.link(col)
-        S.render.filepath = path; bpy.ops.render.render(write_still=True)
 for w in WHAT: globals()[w](); print("DONE", w, flush=True)

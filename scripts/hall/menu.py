@@ -33,4 +33,25 @@ def drinks():
     S.render.resolution_x, S.render.resolution_y = 480, 620; cam.type = "PERSP"; cam.sensor_fit = "VERTICAL"; cam.sensor_height = 24; cam.lens = 100; look((0, -.78, .25), (0, 0, .066)); bg.inputs[0].default_value = (1, .93, .84, 1); bg.inputs[1].default_value = .5
     area((-.45, -.25, .42), (.22, .5), 7, (1, .92, .80), (0, 0, .06)); area((.42, .30, .30), (.14, .5), 8, (1, .78, .52), (0, 0, .06)); area((-.35, .40, .2), (.12, .4), 5, (1, .85, .66), (0, 0, .06)); S.view_settings.exposure = float(os.environ.get("EXPO", "0"))
     by = {d["id"]: d for d in LIST}; each("drinks", list(by), lambda i: drink(by[i]))
+def desk():
+    """The table under the letter on the Visit page, seen from above: a wide one, and a tall one for phones."""
+    exec(cut("def frond(", "def palm("), globals()); by = {d["id"]: d for d in LIST}; q = random.Random(4); bg.inputs[0].default_value = (1, .90, .78, 1); bg.inputs[1].default_value = .34
+    M["lacquer"] = plain("lacquer", (.012, .008, .006), .18, Coat_Weight=1.0, Coat_Roughness=.05); M["brass"] = plain("brass", (.62, .40, .16), .25, Metallic=1.0)
+    pen = lathe("pen", [(0, 0), (.0012, .004), (.0034, .016), (.0046, .030), (.0046, .085), (.0050, .086), (.0050, .090), (.0046, .091), (.0044, .138), (.002, .142), (0, .142)], "lacquer", 32); band = lathe("band", [(.0051, .083), (.0056, .084), (.0056, .092), (.0051, .093)], "brass", 32); nib = lathe("nib", [(0, 0), (.0013, .004), (.0036, .017), (0, .017)], "brass", 24); under = put(box("under", 4, 4, .02, "lacquer", 0), (0, 0, -.05)); sun = D.lights.new("sun", "SUN"); sun.energy = 3.4; sun.angle = .010; sun.color = (1, .80, .56); so = D.objects.new("sun", sun); so.rotation_euler = (Vector((0, 0, 0)) - Vector((-.75, .55, 1))).to_track_quat("-Z", "Y").to_euler(); root.objects.link(so)
+    area((.6, -.6, 1.2), (.9, .9), 5, (1, .86, .70)); fr = mesh("frond", *frond(), "leaf"); cam.type = "ORTHO"; S.render.film_transparent = False; S.render.image_settings.color_mode = "RGB"; S.view_settings.exposure = float(os.environ.get("EXPO", "0"))
+    for k in range(-9, 10): put(box("plank", 3, .1385, .03, "top", .003), (q.uniform(-.3, .3), k * .14, -.03))
+    def put_(name, x, y, rz=0, s=1): o = D.objects.new(name.name, None); o.instance_type = "COLLECTION"; o.instance_collection = name; o.location = (x, y, 0); o.rotation_euler = (0, 0, rz); o.scale = (s,) * 3; root.objects.link(o); return o
+    dish_, dish2 = plated("classic-bruschetta-open-toast"), plated("feta-melon-garden"); quill = group("quill", [(pen,), (band,), (nib,)]); capp, matcha_, ube = (drink(by[i]) for i in ("cappuccino", "matcha-strawberry-latte", "ube-latte"))
+    def lay(items, crumbs):
+        made_ = []
+        for it, x, y, rz, s in items: o = put_(it, x, y, rz, s); made_.append(o); (setattr(o, "rotation_euler", (0, 1.5708, rz)), setattr(o.location, "z", .0058)) if it is quill else None
+        for x, y in crumbs: made_ += [put(lathe("crumb", [(0, 0), (.0016, .0006), (0, .0018)], "pastry", 7), (x + q.gauss(0, .035), y + q.gauss(0, .025), .0005), (0, 0, q.uniform(0, 6)), q.uniform(.5, 1.5)) for _ in range(26)]
+        return made_
+    def shade(spots): 
+        made_ = [put(fr, (x, y, z), (0, tilt, rz), s) for x, y, z, tilt, rz, s in spots]; [setattr(o, "visible_camera", False) for o in made_]; return made_
+    for name, w, h, wide, items, crumbs, leaves in (("desk-wide", 2560, 1500, 1.25, [(dish_, -.47, -.17, .3, .92), (capp, -.42, .215, -.6, 1.15), (matcha_, .515, -.215, 0, 1.15), (quill, .46, .25, -.55, 1.15)], [(-.33, -.24)], [(-.95, .50, .30, .75, .15, .62), (-.95, .62, .34, .8, -.35, .66), (-.75, .75, .38, .85, -.85, .6), (.05, .80, .36, .85, -1.5, .5)]), ("desk-tall", 1000, 2200, .44, [(capp, -.115, .375, -.6, 1.1), (dish_, .135, .345, .3, .62)], [(.03, .27)], [(-.62, .20, .30, .75, -.1, .5), (-.55, -.12, .32, .8, -.5, .5)])):
+        path = os.path.join(OUT, name + ".png")
+        if os.path.exists(path): continue
+        S.render.resolution_x, S.render.resolution_y = (round(w * float(os.environ.get("SIZE", "1"))), round(h * float(os.environ.get("SIZE", "1")))); cam.sensor_fit = "HORIZONTAL"; cam.ortho_scale = wide; look((0, -.0001, 1), (0, 0, 0)); all_ = lay(items, crumbs) + shade(leaves); S.render.filepath = path; bpy.ops.render.render(write_still=True); print("MADE", name, flush=True)
+        for o in all_: D.objects.remove(o)
 for k in WHAT: globals()[k](); print("DONE", k, flush=True)

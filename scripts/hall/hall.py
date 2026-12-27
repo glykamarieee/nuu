@@ -179,16 +179,18 @@ def join(parts):
     return v, f
 
 prof = lambda z: .78 + 3.35 * (z / H) ** 1.95
+GROW = None                                                       # set by BUILD: how much of a pole stands so far
 def column(seed):
     """Long slim poles in three tiers. Each tier tucks in behind the top of the one below, so the seam is a thin dark line."""
     q = random.Random(seed); V, F, C, dark = [], [], [], []; NS, NR = 8, 12
     for tier, (z0, z1) in enumerate(((.0, 2.5), (2.36, 5.0), (4.86, H + .05))):
         rad = .0315; count = int(2 * math.pi * prof(z1) / (rad * 1.93)); inn = -.036 * tier
         for i in range(count):
-            a = 2 * math.pi * (i + q.uniform(-.16, .16)) / count; r0 = rad * q.uniform(.72, 1.2); rnd = min(1, max(0, q.gauss(.56, .21))); seed_ = q.random(); off = inn + q.uniform(-.013, .009); lo = z0; hi = z1 + q.gauss(0, .013); lean = q.uniform(-.016, .016); wob = q.uniform(0, 6.3); bow = q.uniform(.003, .011)
+            a = 2 * math.pi * (i + q.uniform(-.16, .16)) / count; r0 = rad * q.uniform(.72, 1.2); rnd = min(1, max(0, q.gauss(.56, .21))); seed_ = q.random(); off = inn + q.uniform(-.013, .009); lo = z0; hi = z1 + q.gauss(0, .013); lean = q.uniform(-.016, .016); wob = q.uniform(0, 6.3); bow = q.uniform(.003, .011); part = GROW(tier, seed_) if GROW else 1
+            if part < .015: continue
             base = len(V); length = 0; last = None
             for s in range(NR):
-                t = s / (NR - 1); z = lo + (hi - lo) * t; r = prof(max(z, 0)) + off + bow * math.sin(wob + t * 5); aa = a + lean * t + .005 * math.sin(wob + t * 4); p = Vector((r * math.cos(aa), r * math.sin(aa), z))
+                t = part * s / (NR - 1); z = lo + (hi - lo) * t; r = prof(max(z, 0)) + off + bow * math.sin(wob + t * 5); aa = a + lean * t + .005 * math.sin(wob + t * 4); p = Vector((r * math.cos(aa), r * math.sin(aa), z))
                 if last: length += (p - last).length
                 last = p; dr = (prof(z + .05) - prof(max(z - .05, 0))) / .1; T = Vector((dr * math.cos(aa), dr * math.sin(aa), 1)).normalized(); B = Vector((-math.sin(aa), math.cos(aa), 0)); N = B.cross(T); rr = r0 * (1.08 - .18 * t)
                 for k in range(NS):
@@ -255,6 +257,7 @@ for y in ROWS_Y:
 light("SPOT", (1.5, 15.7, 4.2), 60, (1, .8, .58), (1.05, 16.35, .7), spot_size=.7, spot_blend=1, shadow_soft_size=.12)
 for y in (4.2, 7, 9.8, 12.6, 16.6): light("SPOT", (0, y, H - .1), 230, (1, .78, .54), (0, y, 0), spot_size=1.1, spot_blend=1, shadow_soft_size=.05)
 
+SHELL = {o.name for o in root.objects}
 # furniture
 def chair():
     c = D.collections.new("chair"); L = [(.21, .2), (-.21, .2), (.2, -.2), (-.2, -.2)]; parts = [tube([(x * 1.12, y * 1.15, 0), (x, y, .43)], [.013, .02]) for x, y in L]
@@ -378,6 +381,7 @@ for s in (-1, 1): put(box("fridge", 1.12, .74, .82, "white", .02), (s * .6, 1.15
 for s in (-1, 1): island(s * 3.75, -4.3, 3.3, .8, .8, math.pi / 2 - s * .13)
 
 # plants
+ROOM = {o.name for o in root.objects} - SHELL
 def frond(n=26, L=1.5, w=.3, droop=1.1):
     v, f = [], []; P = lambda t: Vector((L * t * (1 - .25 * t * droop), 0, L * (.95 * t - droop * .75 * t * t)))
     for i in range(3, n):
@@ -486,6 +490,26 @@ if os.environ.get("VIEWS"):
     for name in os.environ["VIEWS"].split(","):
         at, to, lens_, near, stop = VIEWS[name]; C.location = at; C.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); cam.lens = lens_; cam.dof.focus_distance = near; cam.dof.aperture_fstop = stop
         S.render.filepath = os.path.join(OUT, name + ".png"); bpy.ops.render.render(write_still=True); print("VIEW", name, flush=True)
+    picks = []
+if os.environ.get("BUILD"):                                                      # the About page: the hall raises its own columns, then the lights and tables arrive
+    smooth = lambda t: (lambda k: k * k * (3 - 2 * k))(min(1, max(0, t)))
+    now = [0.0]; GROW = lambda tier, a: smooth((now[0] - tier * .27 - a * .13) / .30); fresh = core.copy(); inside = [o for o in root.objects if o.data == core]; stand = {o.name: cols.index(o.data) for o in root.objects if o.type == "MESH" and o.data in cols}
+    def raise_():
+        news = [column(k + 1) for k in range(7)]; old = set()
+        for n_, k in stand.items(): old.add(D.objects[n_].data); D.objects[n_].data = news[k]
+        top_ = min(8.0, max(0, (now[0] - .36) / .62 * 8)); me = fresh if top_ > 7.95 else lathe("core", [(prof(top_ * k / 20) - .125, top_ * k / 20) for k in range(21)], "core", 64)
+        for o in inside: o.data = me; o.hide_render = top_ < .1
+        for m_ in old: D.meshes.remove(m_)
+    lamps = [(o, o.data.energy) for o in root.objects if o.type == "LIGHT" and o.name in SHELL]; room = [o for o in root.objects if o.name in ROOM]; LAST = 36
+    cam.lens = float(os.environ.get("LENS", "19")); cam.dof.use_dof = False; C.location = (0, 1.3, 1.55); C.rotation_euler = (Vector((0, 12, float(os.environ.get("AIM", "4.2")))) - C.location).to_track_quat("-Z", "Y").to_euler()
+    for i in ([int(a) for a in os.environ["PICK"].split(",")] if os.environ.get("PICK") else range(LAST + 1)):
+        path = os.path.join(OUT, f"{i:02d}.png")
+        if os.path.exists(path): continue
+        G = min(1.02, i / (LAST - 4) * 1.02); on = smooth((i - LAST * .62) / (LAST * .36))
+        now[0] = G; raise_()
+        for o, e in lamps: o.data.energy = e * (.06 + .94 * on)
+        for o in room: o.hide_render = i < LAST
+        t0 = time.time(); S.render.filepath = path; bpy.ops.render.render(write_still=True); print("FRAME", i, round(time.time() - t0, 1), flush=True)
     picks = []
 if os.environ.get("TABLE"):                                                      # one long table laid with the menu, food on the left and drinks on the right
     import json
