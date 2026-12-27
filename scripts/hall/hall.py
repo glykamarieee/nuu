@@ -323,7 +323,7 @@ MAT = matcha(); napkin = box("napkin", .11, .15, .007, "linen", .003)
 fork = mesh("fork", *join([tube([(0, -.075, .004), (0, -.02, .003), (0, .03, .006), (0, .05, .004)], [.0035, .0022, .0018, .0055], 8)] + [tube([(x, .05, .004), (x, .062, .003), (x, .083, .006)], [.0016, .0013, .0008], 6) for x in (-.0055, -.0018, .0018, .0055)]), "brass")
 bun = lathe("bun", [(0, .0), (.036, .0), (.046, .014), (.045, .032), (.033, .05), (.014, .058), (0, .059)], "pastry", 28); cro = croissant(); CH, TB = chair(), table()
 def inst(c, loc, rz=0):
-    o = D.objects.new(c.name, None); o.instance_type = "COLLECTION"; o.instance_collection = c; o.location = loc; o.rotation_euler = (0, 0, rz); root.objects.link(o)
+    o = D.objects.new(c.name, None); o.instance_type = "COLLECTION"; o.instance_collection = c; o.location = loc; o.rotation_euler = (0, 0, rz); root.objects.link(o); return o
 STEAM = []
 def setting(x, y, n=3):
     inst(TB, (x, y, 0), R.uniform(0, 6)); a = R.uniform(0, 6)
@@ -481,12 +481,32 @@ def heat():
     except Exception: return 0
 VIEWS = dict(  # page pictures: camera, target, lens, focus distance, f-stop
     about=((-1.3, 2.4, 1.2), (3.2, 8.6, 6.4), 20, 7, 5.6), visit=((-6.4, 2.2, 1.6), (-9.0, 12, 1.7), 24, 6, 3.2), partner=((-.2, 5.6, 1.3), (1.95, 7.3, .74), 40, 2.7, 1.8),
-    upstairs=((0, -9.3, 5.05), (0, 8, 2.6), 21, 9, 8))
+    upstairs=((0, -9.3, 5.05), (0, 8, 2.6), 21, 9, 8), night=((0, -9.3, 5.05), (0, 8, 2.9), 23, 9, 8))
 if os.environ.get("VIEWS"):
     for name in os.environ["VIEWS"].split(","):
         at, to, lens_, near, stop = VIEWS[name]; C.location = at; C.rotation_euler = (Vector(to) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); cam.lens = lens_; cam.dof.focus_distance = near; cam.dof.aperture_fstop = stop
         S.render.filepath = os.path.join(OUT, name + ".png"); bpy.ops.render.render(write_still=True); print("VIEW", name, flush=True)
     picks = []
+if os.environ.get("TABLE"):                                                      # one long table laid with the menu, food on the left and drinks on the right
+    import json
+    exec(open(os.path.join(HERE, "food.py"), encoding="utf8").read(), globals()); by = {d["id"]: d for d in json.load(open(os.path.join(ROOT, "renders", "drinks.json"), encoding="utf8"))}; ty = 1.9; q = random.Random(11)
+    bpy.context.view_layer.update()
+    gone = []
+    for o in list(root.objects):                                                    # clear the pastry counters that stand here
+        b = [o.matrix_world @ Vector(v) for v in o.bound_box]; mid = sum(b, Vector()) / 8
+        if o.type != "LIGHT" and abs(mid.x) < 3.3 and -.6 < mid.y < 3.95 and mid.z < 2 and max(v.x for v in b) - min(v.x for v in b) < 6 and max(v.y for v in b) - min(v.y for v in b) < 6 and o is not C: gone.append(o)
+    for o in gone: root.objects.unlink(o)
+    for k in range(4): put(box("plank", 3.7, .212, .05, "top", .005), (q.uniform(-.02, .02), ty - .33 + k * .215, .70))
+    for s in (-1, 1): put(box("trestle", .07, .7, .7, "walnut", .01), (s * 1.5, ty, 0))
+    put(box("board", .74, .20, .028, "walnut", .006), (.66, ty + .13, .75))
+    for i, x, y in (("the-garden-blt", -1.10, -.17), ("shrimp-aglio-e-olio-pasta-with-ukoy", -.79, -.21), ("bacon-eggs-benedict", -.475, -.18), ("feta-melon-garden", -.165, -.22), ("classic-club-sandwich", -.94, .13), ("salmon-eggs-benedict", -.62, .12), ("tomato-meatball-bolognese-pasta-with-puto-cheese", -.30, .11)): inst(plated(i), (x, ty + y, .7505), 0)
+    for i, x, y, z in (("matcha-strawberry-latte", .16, -.19, 0), ("green-grape-ade", .335, -.23, 0), ("cappuccino", .535, -.20, 0), ("ube-latte", .735, -.23, 0), ("caramel-macchiato", .905, -.19, 0), ("citron-tea", 1.10, -.21, 0), ("java-chip-frappe", .385, .13, .028), ("mango-yogurt-smoothie", .525, .12, .028), ("strawberry-shake", .665, .14, .028), ("lemon-ade", .80, .12, .028), ("premium-matcha-latte", .94, .13, .028)):
+        o = inst(drink(by[i]), (x, ty + y, .7505 + z), -x * .35)
+        o.scale = (1.22,) * 3
+    for x, y, rz in ((.02, .13, .4), (.09, .22, 1.9), (-.03, .25, -.6)): put(cro, (x, ty + y, .755), (0, 0, rz), 1.25)
+    light("AREA", (-1.6, ty + .9, 2.2), 26, (1, .80, .58), (-.3, ty, .8), size=.7); light("AREA", (1.5, ty + 1.0, 2.0), 22, (1, .74, .50), (.6, ty, .8), size=.5); light("AREA", (0, ty - 1.9, 2.3), 14, (1, .90, .78), (0, ty, .8), size=1.2)
+    C.location = (0, ty - 1.72, 1.36); C.rotation_euler = (Vector((0, ty + .10, 1.0)) - C.location).to_track_quat("-Z", "Y").to_euler(); cam.lens = float(os.environ.get("LENS", "44")); cam.dof.focus_distance = 1.72; cam.dof.aperture_fstop = 2.4
+    S.render.filepath = os.path.join(OUT, "table.png"); bpy.ops.render.render(write_still=True); print("VIEW table", flush=True); picks = []
 if os.environ.get("PLAN"):                                                       # the hall from above, sliced open at head height like an architect's plan
     cam.type = "ORTHO"; cam.sensor_fit = "AUTO"; cam.ortho_scale = max(Y1 - Y0 + 3, (2 * WALL + 3) * W / H_PX); cam.dof.use_dof = False; cam.clip_start = 40 - 2.35
     C.location = (0, (Y0 + Y1) / 2, 40); C.rotation_euler = (0, 0, math.pi / 2); S.view_settings.exposure = float(os.environ.get("EXPO", "1"))

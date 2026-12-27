@@ -1,8 +1,8 @@
 "use client";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import day from "@/assets/day.jpg";
-import night from "@/assets/night.jpg";
+import day from "@/assets/visit-day.jpg";
+import night from "@/assets/visit-night.jpg";
 import poles from "@/assets/poles.webp";
 import { cebuTime, status } from "@/lib/hours";
 import { Rise } from "./Rise";
@@ -18,7 +18,7 @@ export function RightNow() {
   const time = `${Math.floor(h) % 12 || 12}:${String(m % 60).padStart(2, "0")}${h < 12 ? "AM" : "PM"}`;
   return <section className="rightnow page-head">
     <div className="top"><div><h1><Rise>Visit us</Rise></h1><p>{now ? <>It&apos;s <b>{time}</b> in Mactan. {now.text}.</> : "Open every day, 8AM to midnight."}</p></div></div>
-    <div className="window"><Image src={dark ? night : day} alt={dark ? "The cafe at night, with every column lit" : "The cafe by day, with light coming through the garden windows"} fill sizes="(max-width: 760px) 100vw, 90vw" preload /></div>
+    <div className="window"><Image src={dark ? night : day} alt={dark ? "A 3D view of the hall at night, with every bamboo column lit" : "The cafe by day, with light coming through the garden windows"} fill quality={82} sizes="(max-width: 760px) 200vw, 100vw" preload /></div>
     <div className="daypole"><div className="pole" aria-hidden="true"><i style={{ backgroundImage: `url(${poles.src})` }} />{open && <em style={{ left: `${place(h)}%` }} />}</div>
       <ol>{marks.map(([at, t, l]) => <li key={t} style={{ "--x": `${place(at)}%` } as React.CSSProperties}><b>{t}</b> {l}</li>)}</ol></div>
   </section>;

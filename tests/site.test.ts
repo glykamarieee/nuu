@@ -5,6 +5,7 @@ import { pastryDeal, pickupTimes, status } from "../lib/hours.ts";
 import { addLine, clean, key, setQty, summary, total } from "../lib/order.ts";
 import { answer } from "../lib/chat.ts";
 import { existsSync } from "node:fs";
+import { shot } from "../lib/shot.ts";
 import { around, inSet, loadOrder, WALK, weak } from "../lib/walk.ts";
 const at = (s: string) => new Date(s + "+08:00");
 
@@ -68,4 +69,7 @@ test("walk loads every frame once and copes with missing ones", () => {
 test("older computers get the lighter walk", () => {
   assert.equal(weak({ hardwareConcurrency: 2 }), true); assert.equal(weak({ hardwareConcurrency: 8, deviceMemory: 4 }), true);
   assert.equal(weak({ hardwareConcurrency: 8, deviceMemory: 8 }), false); assert.equal(weak({}), false);
+});
+test("every dish and drink has its picture in both sizes", () => {
+  for (const i of allItems) for (const f of [shot(i).src, shot(i).srcSet.split(" ")[0]]) assert.ok(existsSync(`public${f}`), f);
 });
