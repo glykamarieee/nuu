@@ -4,8 +4,6 @@ A website concept for NÚU Cafe, a bamboo cafe in Mactan, Lapu-Lapu City, Cebu.
 
 **Live site:** https://nuu-cafe.vercel.app
 
-![Inside the 3D bamboo hall](assets/walk-wide.jpg)
-
 > This is not the official website of NÚU Cafe. I made it to show what their site could look like. The order and contact forms are only for demo, so nothing is sent to the cafe.
 
 ## What's inside
