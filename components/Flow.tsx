@@ -71,7 +71,7 @@ export function Flow() {
     lenis.current?.resize();
     const t = setTimeout(() => slats.current?.classList.remove("shut"), 160);
     document.documentElement.classList.toggle("home-only", path === "/");
-    document.documentElement.classList.toggle("fixed-top", path === "/menu");
+    document.documentElement.classList.toggle("fixed-top", ["/menu", "/faq", "/privacy", "/partner"].includes(path));
 
     const eye = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("seen"); eye.unobserve(e.target); } }), { threshold: 0.2 });
     document.querySelectorAll("h1, h2").forEach((h) => h.querySelector(".rise") && eye.observe(h));

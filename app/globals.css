@@ -302,13 +302,19 @@
     @media (prefers-reduced-motion: no-preference) { .sent .sheet { animation-name: fold-down; } @keyframes fold-down { 0% { visibility: visible; } 40% { visibility: visible; clip-path: inset(33% 0); } 100% { visibility: visible; clip-path: inset(33% 0); transform: translate3d(0, 90%, 0) scale(.6); opacity: 0; } } }
   }
   .page { padding: clamp(48px, 6vw, 88px) var(--pad) var(--gap); }
-  .faq { border-top: 1px solid var(--line); }
-  .faq details { border-bottom: 1px solid var(--line); }
-  .faq summary { list-style: none; display: flex; justify-content: space-between; gap: 24px; align-items: center; padding: 18px 0; font-size: 1.0625rem; }
-  .faq summary::-webkit-details-marker { display: none; }
-  .faq summary svg { flex: none; width: 24px; height: 17px; color: var(--color-clay); transition: transform .3s; }
-  .faq details[open] summary svg { transform: scaleY(-1); }
-  .faq details div { padding: 0 48px 22px 0; max-width: 62ch; }
+  /* questions and privacy: text only, using the whole width */
+  .plain { padding-bottom: clamp(80px, 9vw, 140px); } .plain .page-head { padding-top: calc(var(--head) + 26px + clamp(28px, 3.4vw, 52px)); }
+  .faq { position: relative; margin: clamp(30px, 3.4vw, 52px) var(--pad) 0; border-top: 1px solid var(--line); }
+  .ask { border-bottom: 1px solid var(--line); } .ask h2 { font: inherit; text-transform: none; }
+  .ask button { width: 100%; min-height: 60px; display: flex; justify-content: space-between; gap: 24px; align-items: center; padding: 14px 0; text-align: left; font-size: 1.125rem; line-height: 1.35; transition: color .25s; } .ask svg { flex: none; width: 24px; height: 17px; color: var(--color-clay); transition: transform .3s; }
+  .reply { animation: say .45s var(--soft); } .reply .btn { margin-top: 20px; } .reply p { overflow-wrap: break-word; }
+  @media (min-width: 761px) {
+    .ask { width: 42%; position: relative; } .ask button { color: #6b5d50; } .ask button:hover, .ask.on button { color: var(--color-bark); } .ask.on { border-color: var(--color-clay); } .ask svg { transform: rotate(-90deg); opacity: 0; } .ask.on svg { opacity: 1; }
+    .reply { position: absolute; left: 123%; width: 115%; top: 10px; } .ask:nth-last-child(-n + 3) .reply { top: auto; bottom: 10px; } .reply p { font-size: clamp(1.45rem, 2.1vw, 2.1rem); line-height: 1.36; max-width: 25em; text-wrap: pretty; } .reply .btn { margin-top: 32px; }
+  }
+  @media (max-width: 760px) { .ask.on svg { transform: scaleY(-1); } .reply { padding: 0 32px 26px 0; } }
+  .lead { margin: clamp(22px, 2.4vw, 36px) var(--pad) 0; font-size: clamp(1.3rem, 2.1vw, 2.1rem); line-height: 1.36; max-width: 27em; text-wrap: pretty; }
+  .terms { margin: clamp(44px, 6vw, 96px) var(--pad) 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 40px clamp(32px, 5vw, 88px); } .terms h2 { font-size: 1.5rem; padding-top: 20px; border-top: 1px solid var(--line); } .terms p { margin-top: 14px; max-width: 44ch; }
   .form { display: grid; gap: 18px; max-width: 520px; }
   .field label { display: block; margin-bottom: 5px; font-size: .9375rem; }
   .field input, .field textarea, .field select { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #241b1580; border-radius: 6px; background: #f8f7f4; font: inherit; color: var(--color-bark); }
