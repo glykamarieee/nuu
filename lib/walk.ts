@@ -1,5 +1,10 @@
 /** Frames rendered in Blender by scripts/hall. Change the folder name whenever the frames change. */
-export const WALK = { wide: { dir: "/walk/v3/wide", count: 96 }, tall: { dir: "/walk/v3/phone", count: 36 } };
+export const WALK = { wide: { dir: "/walk/v4/wide", count: 96 }, light: { dir: "/walk/v4/light", count: 48 }, tall: { dir: "/walk/v4/phone", count: 36 } };
+
+/** Older computers: few processor cores or little memory. They get smaller, fewer pictures and the browser's own scrolling. */
+export function weak(n: { hardwareConcurrency?: number; deviceMemory?: number }) {
+  return (n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 4;
+}
 
 /** Load order: the whole walk roughly first, then the frames in between. */
 export function loadOrder(count: number) {

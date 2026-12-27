@@ -3,6 +3,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import poles from "@/assets/poles.webp";
 import { still } from "@/lib/scene";
+import { weak } from "@/lib/walk";
 
 /** Rows that slide sideways can be dragged with a mouse or moved with its wheel, not only swiped. */
 function slideRows() {
@@ -36,15 +37,17 @@ export function Flow() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let gone = false, stop = () => {};
     const touch = matchMedia("(pointer: coarse)").matches, shutFor = touch ? 520 : 820;
-    if (!touch) (async () => { // phones already scroll smoothly by themselves
+    if (!touch && !weak(navigator)) (async () => { // phones and older computers scroll best by themselves
       const { default: Lenis } = await import("lenis");
       if (gone) return;
       const l = new Lenis({ lerp: 0.095, anchors: true, prevent: (n: Element) => !!n.closest("dialog, .chat") });
       let raf = 0;
       const tick = (t: number) => { l.raf(t); raf = requestAnimationFrame(tick); };
       raf = requestAnimationFrame(tick); lenis.current = l;
-      stop = () => { cancelAnimationFrame(raf); l.destroy(); lenis.current = null; };
+      stop = () => { cancelAnimationFrame(raf); l.destroy(); lenis.current = null; stop = () => {}; };
     })();
+    const slow = () => stop();
+    addEventListener("nuu-slow", slow);
     let timer = 0;
     const click = (e: MouseEvent) => {
       const a = (e.target as Element).closest?.("a");
@@ -60,7 +63,7 @@ export function Flow() {
     const home = () => { slats.current!.classList.add("shut"); clearTimeout(timer); timer = window.setTimeout(() => { if (lenis.current) lenis.current.scrollTo(0, { immediate: true, force: true }); else scrollTo(0, 0); timer = window.setTimeout(() => slats.current?.classList.remove("shut"), 260); }, shutFor); };
     addEventListener("nuu-home", home);
     document.addEventListener("click", click, true);
-    return () => { gone = true; stop(); clearTimeout(timer); document.removeEventListener("click", click, true); removeEventListener("nuu-home", home); };
+    return () => { gone = true; stop(); removeEventListener("nuu-slow", slow); clearTimeout(timer); document.removeEventListener("click", click, true); removeEventListener("nuu-home", home); };
   }, [router]);
 
   useEffect(() => {

@@ -17,7 +17,7 @@ A website concept for NÚU Cafe, a bamboo cafe in Mactan, Lapu-Lapu City, Cebu.
 - **Partner with us** - a form for suppliers, events and collabs (demo only)
 - **Chat helper** - answers simple questions like "Are you open now?" or "Magkano ang ube latte?"
 
-It works on phones, tablets and computers. The walkthrough looks best on a bigger screen.
+It works on phones, tablets and computers. Phones and older computers get a lighter walkthrough so it stays smooth. The walkthrough looks best on a bigger screen.
 
 ## Made with
 
@@ -76,11 +76,12 @@ tests/        checks to make sure everything works
 You only need this if you want to change how the hall looks. The finished pictures are already in the project.
 
 1. Install [Blender](https://www.blender.org).
-2. Edit `scripts/hall/hall.py`.
-3. Run `sh scripts/hall/render.sh`. This takes a few hours and will make a laptop hot.
-4. Run `sh scripts/hall/export.sh` to make the pictures small enough for the website.
+2. Run `node scripts/hall/textures.mjs` to download the textures.
+3. Edit `scripts/hall/hall.py`.
+4. Run `sh scripts/hall/render.sh`. This takes a few hours and will make a laptop hot.
+5. Run `sh scripts/hall/export.sh` to make the pictures small enough for the website.
 
-If you stop halfway, run step 3 again. It continues where it left off.
+If you stop halfway, run step 4 again. It continues where it left off.
 
 ## Before making it official
 
@@ -94,5 +95,7 @@ If the cafe wants to use this site, these need to be done first:
 ## Credits
 
 The NÚU name, logo, menu and cafe photos belong to NÚU Cafe.
+
+The stone, wood and fabric textures and the sunset sky in the 3D hall are free (CC0) files from [Poly Haven](https://polyhaven.com).
 
 Made by [@glykamarieee](https://github.com/glykamarieee)

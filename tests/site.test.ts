@@ -5,7 +5,7 @@ import { pastryDeal, pickupTimes, status } from "../lib/hours.ts";
 import { addLine, clean, key, setQty, summary, total } from "../lib/order.ts";
 import { answer } from "../lib/chat.ts";
 import { existsSync } from "node:fs";
-import { around, loadOrder, WALK } from "../lib/walk.ts";
+import { around, loadOrder, WALK, weak } from "../lib/walk.ts";
 const at = (s: string) => new Date(s + "+08:00");
 
 test("menu is complete with unique ids", () => {
@@ -62,4 +62,8 @@ test("walk loads every frame once and copes with missing ones", () => {
   const has = (i: number) => [0, 8, 95].includes(i);
   assert.deepEqual(around(3.5, has, 96), [0, 8]);
   assert.deepEqual(around(95, has, 96), [95, -1]);
+});
+test("older computers get the lighter walk", () => {
+  assert.equal(weak({ hardwareConcurrency: 2 }), true); assert.equal(weak({ hardwareConcurrency: 8, deviceMemory: 4 }), true);
+  assert.equal(weak({ hardwareConcurrency: 8, deviceMemory: 8 }), false); assert.equal(weak({}), false);
 });

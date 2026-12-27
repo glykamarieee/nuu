@@ -2,12 +2,12 @@
 import { useEffect, useRef } from "react";
 import pins from "@/data/pins.json";
 import { ramp, still } from "@/lib/scene";
-import { around, loadOrder, WALK } from "@/lib/walk";
+import { around, loadOrder, WALK, weak } from "@/lib/walk";
 
 const KEEP = 14; // decoded frames held in memory
 const END = 0.84; // the walk is over here; after it you are at the table
 // things on the table you can tap: where they are in the last frame, wide and tall
-const SPOTS = { cup: [[0.41, 0.49], [0.23, 0.49]], bread: [[0.545, 0.425], [0.63, 0.425]], chair: [[0.77, 0.72], [0.42, 0.378]] } as const;
+const SPOTS = { cup: [[0.587, 0.465], [0.76, 0.475]], bread: [[0.466, 0.435], [0.4, 0.447]], chair: [[0.3, 0.61], [0.62, 0.376]] } as const;
 type Pin = ([number, number] | number[] | null)[];
 const ZOOM = 0.011; // how much bigger the view gets from one frame to the next
 
@@ -28,12 +28,12 @@ export function Walk() {
     const gentle = still(), step = gentle ? 12 : net?.saveData || /2g|3g/.test(net?.effectiveType ?? "") ? 4 : 1;
     const canvas = ref.current!, host = canvas.closest<HTMLElement>(".walk")!, g = canvas.getContext("2d", { alpha: false });
     if (!g) return;
-    const small = innerWidth < 761, { dir, count } = small ? WALK.tall : WALK.wide;
+    const small = innerWidth < 761, old = !small && weak(navigator), { dir, count } = small ? WALK.tall : old ? WALK.light : WALK.wide;
     const labels = [...host.querySelectorAll<HTMLElement>(".pin")].map((el) => ({ el, at: (small ? pins.tall : pins.wide)[el.dataset.pin as "tray"] as Pin, from: Number(el.dataset.from), to: Number(el.dataset.to) }));
     const stage = host.querySelector<HTMLElement>(".stage")!, posters = host.querySelectorAll<HTMLElement>(".poster"), view = canvas.parentElement!, title = host.querySelector<HTMLElement>(".open")!, after = host.querySelector<HTMLElement>(".after")!, spots = [...host.querySelectorAll<HTMLElement>(".spot")], calm = host.querySelector<HTMLElement>(".calm")!;
     let tone = "", shown = -1, moving = false;
     const files = new Map<number, Blob>(), ready = new Map<number, Shot>(), busy = new Set<number>(), quit = new AbortController();
-    let raf = 0, p = -1, mx = 0, my = 0, tx = 0, ty = 0, seen = true, last = "", gone = false;
+    let raf = 0, p = -1, mx = 0, my = 0, tx = 0, ty = 0, seen = true, last = "", gone = false, sharp = 1, then = 0, pace = 16, drawn = 0;
 
     const decode = (i: number) => {
       const f = files.get(i);
@@ -78,7 +78,16 @@ export function Walk() {
         l.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; l.el.classList.toggle("flip", x > W * 0.55); l.el.style.setProperty("--grow", String(o));
       }
     };
-    const frame = () => {
+    // if this computer can't keep up, draw fewer pixels until it can
+    const keepUp = (now: number) => {
+      const dt = now - then; then = now;
+      if (dt > 250) return; // a pause, not a slow picture
+      pace += (dt - pace) * 0.08;
+      if (++drawn < 45 || pace < 27) return;
+      drawn = 0; pace = 16;
+      if (sharp > 0.55) { sharp *= 0.8; size(); } else dispatchEvent(new Event("nuu-slow"));
+    };
+    const frame = (now: number) => {
       raf = seen ? requestAnimationFrame(frame) : 0;
       const r = host.getBoundingClientRect(), all = Math.min(1, Math.max(0, -r.top / (r.height - stage.offsetHeight)));
       const rest = gentle ? step : 1, goal = Math.min(count - 1, Math.round((Math.min(1, all / END) * (count - 1)) / rest) * rest) / (count - 1); // rest on a whole frame, never between two
@@ -96,18 +105,18 @@ export function Walk() {
       if (key === last || !files.size) return;
       const [a, b] = around(at, (i) => ready.has(i), count);
       if (a < 0) return;
-      last = key;
+      last = key; keepUp(now);
       const f = b < 0 ? 0 : (at - a) / (b - a), mix = Math.min(1, Math.max(0, (f - 0.3) / 0.4)), gap = b < 0 ? 0 : b - a;
-      const zoom = gentle ? 0 : small ? ZOOM * 2 : ZOOM;
+      const zoom = gentle ? 0 : count < 96 ? ZOOM * 2 : ZOOM;
       paint(ready.get(a)!, 1 + f * gap * zoom, 1);
       if (b >= 0 && mix > 0) paint(ready.get(b)!, 1 - (1 - f) * gap * zoom * 0.6, mix);
       if (!moving) { moving = true; canvas.classList.add("on"); }
       trim(at);
     };
-    const size = () => { const d = Math.min(devicePixelRatio, small ? 1.5 : 1.6); canvas.width = Math.round(canvas.clientWidth * d); canvas.height = Math.round(canvas.clientHeight * d); last = ""; };
+    const size = () => { const d = Math.min(devicePixelRatio, small ? 1.5 : old ? 1 : 1.6, (old ? 1280 : 2200) / canvas.clientWidth) * sharp; canvas.width = Math.round(canvas.clientWidth * d); canvas.height = Math.round(canvas.clientHeight * d); last = ""; };
     const load = async () => {
       const queue = loadOrder(count).filter((i) => i % step === 0 || i === count - 1);
-      await Promise.all(Array.from({ length: 6 }, async () => {
+      await Promise.all(Array.from({ length: old ? 4 : 6 }, async () => {
         for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
           try { const r = await fetch(`${dir}/${String(i).padStart(3, "0")}.webp`, { signal: quit.signal }); if (r.ok) files.set(i, await r.blob()); } catch { if (gone) return; }
         }
